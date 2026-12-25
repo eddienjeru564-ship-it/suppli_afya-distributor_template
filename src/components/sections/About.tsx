@@ -26,16 +26,15 @@ export function About() {
   const d = sf.distributor;
   const tel = telHref(sf);
   const framed = Boolean(d.photo) || sf.status === "preview";
-  const facts = [
-    d.area && { label: "Based in", value: d.area },
-    d.languages?.length && { label: "Chats in", value: d.languages.join(" and ") },
-    d.hours && { label: "Usually replies", value: d.hours },
-  ].filter(Boolean) as { label: string; value: string }[];
+  const receive = [sf.fulfilment.delivery && "delivery", sf.fulfilment.pickup && "collection"].filter(Boolean).join(" or ");
+  // Only what the distributor's own words above don't already say: where, in what language, when,
+  // and that nothing is paid until it's confirmed.
   const reasons = [
-    { title: "Help choosing", body: `Ask ${d.firstName} about any product before you order.` },
-    { title: "Nothing to pay upfront", body: `${d.firstName} confirms stock, delivery and the total before you pay.` },
-    { title: "On WhatsApp", body: "For questions before and after your order." },
-  ];
+    d.area && { title: `Based in ${d.area}`, body: receive ? `With ${receive}.` : "" },
+    d.languages?.length && { title: `Chats in ${d.languages.join(" and ")}`, body: "" },
+    d.hours && { title: "Usually replies", body: d.hours },
+    { title: "Nothing to pay upfront", body: `${d.firstName} confirms stock, delivery and the total first.` },
+  ].filter(Boolean) as { title: string; body: string }[];
 
   return (
     <section id="about" aria-labelledby="about-title" className="container-x scroll-mt-16 py-12 md:py-20">
@@ -70,27 +69,17 @@ export function About() {
             </blockquote>
           )}
 
-          <ul className="mt-7 grid gap-3 sm:grid-cols-3 sm:gap-5" aria-label={`Why ask ${d.firstName}`}>
+          <ul className="mt-7 grid gap-2.5 sm:grid-cols-2 sm:gap-x-6" aria-label={`About ${d.firstName}`}>
             {reasons.map((r) => (
-              <li key={r.title} className="flex items-start gap-2.5 sm:block">
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-moss sm:mb-2" />
-                <span className="text-[0.93rem] leading-snug text-ink-2">
-                  <span className="font-semibold text-ink">{r.title}.</span> {r.body}
+              <li key={r.title} className="flex items-start gap-2.5 text-[0.95rem] leading-snug text-ink-2">
+                <Check className="mt-0.5 h-4 w-4 shrink-0 text-moss" />
+                <span>
+                  <span className="font-semibold text-ink">{r.title}.</span>
+                  {r.body && <> {r.body}</>}
                 </span>
               </li>
             ))}
           </ul>
-
-          {facts.length > 0 && (
-            <dl className="mt-7 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 sm:gap-x-8">
-              {facts.map((f) => (
-                <div key={f.label} className="border-t border-ink/10 pt-3">
-                  <dt className="text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-ink-3">{f.label}</dt>
-                  <dd className="mt-1 text-ink">{f.value}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
 
           <div className="mt-7 flex flex-wrap gap-2.5">
             <ContactAction text={askMessage(sf)} size="lg">

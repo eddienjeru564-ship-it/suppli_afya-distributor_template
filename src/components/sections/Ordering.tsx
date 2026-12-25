@@ -32,7 +32,7 @@ export function Ordering() {
       : { title: "Send your order", body: "It opens in WhatsApp with every product, price and your details already written." },
     {
       title: `${first} confirms, then you pay`,
-      body: `Stock, delivery and the final total, before you pay anything. Then pay by ${paymentPhrase(sf)}, and get your order ${receive || "as agreed"}.`,
+      body: `Stock, delivery and the final total come first. Then you pay by ${paymentPhrase(sf)}${receive ? `, and your order is ${receive}` : ""}.`,
     },
   ];
 
@@ -44,8 +44,7 @@ export function Ordering() {
             How ordering works
           </h2>
           <p className="mt-4 max-w-[34rem] text-[1rem] leading-relaxed text-ink-2">
-            No account and no card details. The prices are {first}&apos;s own, in Kenyan shillings, for one pack. Your order goes
-            straight to {first}, who confirms it and any delivery cost with you before you pay.
+            No account and no card details. The prices are {first}&apos;s own, in Kenyan shillings, for one pack.
           </p>
         </Reveal>
 
