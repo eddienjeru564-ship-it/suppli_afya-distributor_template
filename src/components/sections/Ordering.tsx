@@ -26,14 +26,13 @@ export function Ordering() {
   const receive = [delivery && "delivered", pickup && "collected"].filter(Boolean).join(" or ");
 
   const steps = [
-    { title: "Choose", body: "Add what you need to your order, or get recommendations first if you're not sure." },
+    { title: "Choose your products", body: "Add what you need to your order, or get recommendations first if you're not sure." },
     canPlaceOrders(sf)
-      ? { title: "Place your order", body: `Right here, with your name and number. Or send it on WhatsApp, already written for you.` }
+      ? { title: "Send your order", body: "Right here, with your name and number. Or on WhatsApp, already written for you." }
       : { title: "Send your order", body: "It opens in WhatsApp with every product, price and your details already written." },
-    { title: `${first} confirms`, body: "Stock, delivery and the final total, before you pay anything." },
     {
-      title: "Pay and receive",
-      body: `Pay ${first} by ${paymentPhrase(sf)}, and get your order ${receive || "as agreed"}.`,
+      title: `${first} confirms, then you pay`,
+      body: `Stock, delivery and the final total, before you pay anything. Then pay by ${paymentPhrase(sf)}, and get your order ${receive || "as agreed"}.`,
     },
   ];
 

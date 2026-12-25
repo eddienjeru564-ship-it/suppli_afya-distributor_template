@@ -19,13 +19,13 @@ import type { Storefront } from "@/storefront/types";
 
 /**
  * One distributor's storefront. The page reads top to bottom as one journey:
- *   whose page this is, and personal recommendations or the products
+ *   the promise: the right products for your goals, two ways in
+ *   → meet your distributor: the person you'd be buying from, before anything is asked of you
  *   → what would you like help with? (the first step of the recommendations)
- *   → how the recommendations work, in three steps
+ *   → how it works, in three steps
  *   → the products, with prices
  *   → how ordering, delivery and payment work
- *   → meet your distributor
- *   → a last, low-pressure "ask".
+ *   → a last, low-pressure "ask", then the disclaimers.
  * Overlays (selector, product, order) sit on top of the page rather than replacing it,
  * so nobody loses their place.
  */
@@ -41,6 +41,9 @@ export function StorefrontPage({ sf }: { sf: Storefront }) {
             {/* Each boundary hydrates on its own, so a phone gets breaks between sections instead of
                 one long freeze, and a tap on the first screen is answered sooner. */}
             <Suspense>
+              <About />
+            </Suspense>
+            <Suspense>
               <ChooseSection />
             </Suspense>
             <Suspense>
@@ -51,9 +54,6 @@ export function StorefrontPage({ sf }: { sf: Storefront }) {
             </Suspense>
             <Suspense>
               <Ordering />
-            </Suspense>
-            <Suspense>
-              <About />
             </Suspense>
             <Suspense>
               <Closing />

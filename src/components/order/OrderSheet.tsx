@@ -223,7 +223,7 @@ function Review({ onNext }: { onNext: () => void }) {
                 setTimeout(() => openSelector(), 60);
               }}
             >
-              Find My Recommendations
+              Find my recommendations
             </Button>
             <Button variant="outline" onClick={() => goToSection("products")}>
               Browse products

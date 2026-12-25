@@ -37,8 +37,8 @@ export function Hero() {
           </h1>
           <p {...rise(1)}>
             <span className="lede mt-5 block max-w-[32rem] sm:mt-6">
-              Answer a few simple questions about your wellness goals and get personalised recommendations to help you
-              explore the BF Suma products that may be right for you.
+              Answer a few simple questions about your goals. Get personalised recommendations from the BF Suma range,
+              with the price and the reason for each.
             </span>
           </p>
 
@@ -46,7 +46,7 @@ export function Hero() {
             {/* Phones: the button, what it takes, then the quieter way in. Wider: side by side. */}
             <div className="mt-7 grid grid-cols-1 justify-items-center sm:mt-9 sm:grid-cols-[auto_auto] sm:items-center sm:justify-start sm:gap-x-8">
               <Button variant="accent" size="lg" arrow onClick={() => openSelector()} className="w-full px-7 sm:w-auto">
-                Find My Recommendations
+                Find my recommendations
               </Button>
               <p className="mt-3 text-[0.84rem] text-ink-3 sm:order-last sm:col-span-2 sm:mt-4 sm:justify-self-start">
                 About 3 minutes · No account needed

@@ -3,7 +3,6 @@
 import { useStorefront } from "@/components/store/StorefrontProvider";
 import { Reveal } from "@/components/ui/Reveal";
 import { Steps } from "@/components/ui/Steps";
-import { canPlaceOrders } from "@/storefront/order";
 
 /** The recommendations in three steps: what you do, what you get, and who you deal with. */
 export function HowItWorks() {
@@ -11,16 +10,16 @@ export function HowItWorks() {
   const first = sf.distributor.firstName;
   const steps = [
     {
-      title: "Tell us what you'd like help with",
+      title: "Tell us about your wellness goals",
       body: "A few short questions about your goals, your day and any medicines you take. About 3 minutes.",
     },
     {
-      title: "See what may suit you",
-      body: "Suggestions with the reason for each and the price. Anything that doesn't suit you is left out, and we say why.",
+      title: "Explore your recommendations",
+      body: "Each comes with the reason it suits you and its price. Anything that doesn't suit you is left out.",
     },
     {
-      title: `Order from ${first}, or ask first`,
-      body: `${canPlaceOrders(sf) ? "Order here or on WhatsApp" : "Send your order on WhatsApp"}. ${first} confirms everything with you before you pay.`,
+      title: `Talk it through with ${first}`,
+      body: `Send your recommendations to ${first} on WhatsApp to ask questions, or order when you're ready.`,
     },
   ];
 

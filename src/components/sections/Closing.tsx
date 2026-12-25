@@ -30,10 +30,10 @@ export function Closing() {
           {/* Phones: full-width and stacked, so both are easy to reach and line up. */}
           <div className="grid grid-cols-1 gap-2.5 sm:flex sm:flex-wrap">
             <ContactAction text={askMessage(sf)} size="lg">
-              <WhatsAppIcon /> Message {first}
+              <WhatsAppIcon /> Message {first} on WhatsApp
             </ContactAction>
             <Button variant="outline" size="lg" onClick={() => openSelector()}>
-              {result ? "My recommendations" : "Find My Recommendations"}
+              {result ? "My recommendations" : "Find my recommendations"}
             </Button>
           </div>
         </div>
@@ -50,11 +50,13 @@ export function Footer() {
       <PreviewNote />
       <div className="grid gap-3 border-t border-ink/10 pt-8 md:grid-cols-2 md:gap-10">
         <p>
+          <span className="font-semibold text-ink-2">About these products. </span>
           General wellness information, not medical advice. Products here aren&apos;t intended to diagnose, treat, cure or
           prevent any disease, and supplements don&apos;t replace a varied diet or any medicine you&apos;ve been prescribed. Read
           the label before use.
         </p>
         <p>
+          <span className="font-semibold text-ink-2">An independent distributor. </span>
           {d.name} is an independent distributor of BF Suma products. Product names belong to their owners. Suppli Afya is
           independent of BF Suma.
         </p>
@@ -63,7 +65,7 @@ export function Footer() {
         <span suppressHydrationWarning>
           © {new Date().getFullYear()} {d.name} ·{" "}
           <Link href="/privacy" className="-my-3 inline-block py-3 underline-offset-4 hover:text-ink hover:underline">
-            Privacy
+            Privacy policy
           </Link>
         </span>
         <a href={process.env.NEXT_PUBLIC_SUPPLI_AFYA_SITE || "https://suppliafya.co.ke"} className="inline-flex min-h-11 items-center text-ink-2 transition-colors hover:text-ink" rel="noopener">

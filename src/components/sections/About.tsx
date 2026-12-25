@@ -3,15 +3,20 @@
 import clsx from "clsx";
 import { useStorefront } from "@/components/store/StorefrontProvider";
 import { ButtonLink } from "@/components/ui/Button";
-import { Phone, WhatsAppIcon } from "@/components/ui/icons";
+import { Check, Phone, WhatsAppIcon } from "@/components/ui/icons";
 import { Reveal } from "@/components/ui/Reveal";
 import { ContactAction } from "@/components/whatsapp/ContactAction";
 import { askMessage, telHref } from "@/storefront/messages";
 import type { DistributorProfile } from "@/storefront/types";
 
 /**
- * "I know who I'm buying from." The distributor's photo beside their own words, the facts
- * they've given us, and the quickest ways to reach them. Nothing else.
+ * "I know who I'm buying from." Second on the page, before anything is asked of the customer:
+ * the distributor's photo beside their own words, why it's worth asking them, the facts they've
+ * given us, and the quickest way to reach them. Kept short, so the recommendations follow soon.
+ *
+ * The reasons are how every storefront works (help before you buy, nothing paid until it's
+ * confirmed, WhatsApp before and after), never claims about the person: no credentials,
+ * experience or results unless the distributor has given them to us and they can be checked.
  *
  * Without a photo yet, a preview shows where it will go. A live page without one simply has
  * no picture, rather than a stand-in for a person.
@@ -26,9 +31,14 @@ export function About() {
     d.languages?.length && { label: "Chats in", value: d.languages.join(" and ") },
     d.hours && { label: "Usually replies", value: d.hours },
   ].filter(Boolean) as { label: string; value: string }[];
+  const reasons = [
+    { title: "Help choosing", body: `Ask ${d.firstName} about any product before you order.` },
+    { title: "Nothing to pay upfront", body: `${d.firstName} confirms stock, delivery and the total before you pay.` },
+    { title: "On WhatsApp", body: "For questions before and after your order." },
+  ];
 
   return (
-    <section id="about" aria-labelledby="about-title" className="container-x scroll-mt-16 py-20 md:py-28">
+    <section id="about" aria-labelledby="about-title" className="container-x scroll-mt-16 py-12 md:py-20">
       <div
         className={clsx(
           "grid grid-cols-1 gap-10",
@@ -55,13 +65,24 @@ export function About() {
           </div>
 
           {d.intro && (
-            <blockquote className="mt-7 border-l-2 border-sage pl-5 font-display text-[clamp(1.15rem,2.1vw,1.55rem)] italic leading-[1.4] tracking-[-0.01em] text-ink">
+            <blockquote className="mt-6 border-l-2 border-sage pl-5 font-display text-[clamp(1.15rem,2.1vw,1.55rem)] italic leading-[1.4] tracking-[-0.01em] text-ink">
               {d.intro}
             </blockquote>
           )}
 
+          <ul className="mt-7 grid gap-3 sm:grid-cols-3 sm:gap-5" aria-label={`Why ask ${d.firstName}`}>
+            {reasons.map((r) => (
+              <li key={r.title} className="flex items-start gap-2.5 sm:block">
+                <Check className="mt-0.5 h-4 w-4 shrink-0 text-moss sm:mb-2" />
+                <span className="text-[0.93rem] leading-snug text-ink-2">
+                  <span className="font-semibold text-ink">{r.title}.</span> {r.body}
+                </span>
+              </li>
+            ))}
+          </ul>
+
           {facts.length > 0 && (
-            <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 sm:gap-x-8">
+            <dl className="mt-7 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 sm:gap-x-8">
               {facts.map((f) => (
                 <div key={f.label} className="border-t border-ink/10 pt-3">
                   <dt className="text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-ink-3">{f.label}</dt>
@@ -71,7 +92,7 @@ export function About() {
             </dl>
           )}
 
-          <div className="mt-8 flex flex-wrap gap-2.5">
+          <div className="mt-7 flex flex-wrap gap-2.5">
             <ContactAction text={askMessage(sf)} size="lg">
               <WhatsAppIcon /> Message {d.firstName}
             </ContactAction>
@@ -81,10 +102,6 @@ export function About() {
               </ButtonLink>
             )}
           </div>
-          <p className="mt-6 max-w-[34rem] text-[0.85rem] leading-relaxed text-ink-3">
-            {d.firstName} sells BF Suma products as an independent distributor. This is {d.firstName}&apos;s own page, not BF
-            Suma&apos;s.
-          </p>
         </Reveal>
       </div>
     </section>

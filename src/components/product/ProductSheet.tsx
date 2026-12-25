@@ -128,7 +128,7 @@ function ProductDetail({ listing }: { listing: Listing }) {
             setTimeout(() => openSelector({ goal: p.goals[0] }), 60);
           }}
         >
-          Find My Recommendations
+          Find my recommendations
         </Button>
       </div>
 

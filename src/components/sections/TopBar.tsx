@@ -22,10 +22,10 @@ export function TopBar() {
   }, []);
 
   const nav = [
+    { id: "about", label: `Meet ${d.firstName}` },
     { id: "choose", label: "Recommendations" },
     { id: "products", label: "Products" },
     { id: "ordering", label: "Ordering" },
-    { id: "about", label: `Meet ${d.firstName}` },
   ];
 
   return (
