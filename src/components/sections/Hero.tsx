@@ -37,8 +37,8 @@ export function Hero() {
           </h1>
           <p {...rise(1)}>
             <span className="lede mt-5 block max-w-[32rem] sm:mt-6">
-              Answer a few simple questions about your goals. Get personalised recommendations from the BF Suma range,
-              with the price and the reason for each.
+              Answer a few simple questions about your wellness goals. Get personalised recommendations from the BF Suma
+              range, with clear pricing and why each product may be right for you.
             </span>
           </p>
 
