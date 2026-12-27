@@ -24,7 +24,7 @@ export function Hero() {
 
   return (
     <section id="top" aria-labelledby="hero-title" className="relative">
-      <div className="container-x grid grid-cols-1 gap-9 pb-16 pt-6 sm:gap-12 sm:pt-8 md:pt-14 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center lg:gap-16 lg:pb-24 lg:pt-16">
+      <div className="container-x grid grid-cols-1 gap-9 pb-9 pt-9 sm:gap-12 sm:pb-16 sm:pt-8 md:pt-14 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center lg:gap-16 lg:pb-24 lg:pt-16">
         <div>
           <h1 {...rise(0)} id="hero-title">
             {/* Broken by hand so the promise reads in three even lines at every width. */}
@@ -64,7 +64,9 @@ export function Hero() {
           </div>
         </div>
 
-        <div {...rise(3)}>
+        {/* Phones: no product table, so the promise and both ways in fill the first screen.
+            The three products stay in the catalogue, and the trust line below names the distributor. */}
+        <div style={rise(3).style} className="settle hidden sm:block">
           <StillLife />
         </div>
       </div>
@@ -106,7 +108,7 @@ function StillLife() {
             <span className="rise block" style={{ "--i": i } as CSSProperties}>
               <span className="float block" style={{ "--i": i } as CSSProperties}>
                 <span className="block overflow-hidden rounded-[1rem] bg-white shadow-[0_1px_2px_rgb(28_26_23/0.05),0_12px_28px_-18px_rgb(28_26_23/0.32)] ring-1 ring-ink/[0.05] transition-[translate,box-shadow] duration-500 ease-[var(--ease-out)] group-hover:-translate-y-1 group-hover:shadow-[0_1px_2px_rgb(28_26_23/0.05),0_18px_36px_-18px_rgb(28_26_23/0.36)]">
-                  <PackArt product={l!.product} className="aspect-[4/5] w-full" sizes="(min-width: 1024px) 14rem, 40vw" eager={l === center} />
+                  <PackArt product={l!.product} className="aspect-[4/5] w-full" sizes="(min-width: 1024px) 14rem, (min-width: 640px) 30vw, 1px" eager={l === center} />
                   <span className="flex flex-col items-center border-t border-ink/[0.05] px-2 pb-2.5 pt-2 text-center leading-tight sm:pb-3 sm:pt-2.5">
                     <span className="line-clamp-2 max-w-full text-balance text-[0.75rem] font-medium text-ink-3 sm:text-[0.8rem]">
                       {shortName(l!.product)}

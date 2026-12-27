@@ -8,10 +8,10 @@ import { AddButton } from "./AddButton";
 import { PackArt } from "./PackArt";
 
 /**
- * A product in the catalogue, read the way people shop: what it's for (goal tags), what it is
- * (name and one line), what it costs and how much you get (price, pack, how long it lasts), then
- * one clear "Add". A row on phones, easy to scan with one thumb; a card from tablet up. The whole
- * card opens the details.
+ * A product in the catalogue, laid out the way shop grids are read: a square photo, what it's for,
+ * the name, then price, pack and Add on one line at the bottom of every card, so a row of cards
+ * lines up whatever the name's length. Two to a row on phones (one line of summary is left out
+ * there to keep them even), three on tablets, four on laptops. The whole card opens the details.
  */
 export function ProductCard({ listing, className }: { listing: Listing; className?: string }) {
   const { openProduct } = useStorefront();
@@ -22,8 +22,7 @@ export function ProductCard({ listing, className }: { listing: Listing; classNam
   return (
     <article
       className={clsx(
-        // Phones: picture and words side by side, then price and Add across the full width below.
-        "reveal-card group relative grid grid-cols-[5.75rem_minmax(0,1fr)] gap-x-4 rounded-card bg-surface p-3 ring-1 ring-ink/[0.07] transition-[box-shadow,translate] duration-300 ease-[var(--ease-out)] hover:shadow-lift md:flex md:flex-col md:gap-0 md:p-0 md:hover:-translate-y-0.5",
+        "reveal-card group relative flex h-full flex-col overflow-hidden rounded-card bg-surface ring-1 ring-ink/[0.07] transition-[box-shadow,translate] duration-300 ease-[var(--ease-out)] hover:shadow-lift md:hover:-translate-y-0.5",
         className,
       )}
     >
@@ -35,34 +34,41 @@ export function ProductCard({ listing, className }: { listing: Listing; classNam
       />
       <PackArt
         product={product}
-        className="aspect-[4/5] w-full shrink-0 rounded-[0.9rem] ring-1 ring-ink/[0.06] md:aspect-[5/4] md:rounded-b-none md:rounded-t-card md:ring-0"
+        className="aspect-square w-full shrink-0"
         packClassName="transition-transform duration-500 ease-[var(--ease-out)] md:group-hover:-translate-y-1.5"
-        sizes="(min-width: 1024px) 24rem, (min-width: 768px) 45vw, 96px"
+        sizes="(min-width: 1024px) 18rem, (min-width: 768px) 30vw, 46vw"
       />
-      <div className="min-w-0 self-center md:self-auto md:px-5 md:pt-4">
+      <div className="flex flex-1 flex-col border-t border-ink/[0.05] p-3 sm:p-4">
         {goals.length > 0 && (
           <ul className="flex flex-wrap gap-1" aria-label="Often chosen for">
-            {goals.map((g) => (
-              <li key={g.id} className="rounded-full bg-sage-soft px-2 py-0.5 text-[0.75rem] font-medium text-moss">
+            {goals.map((g, i) => (
+              <li
+                key={g.id}
+                className={clsx("rounded-full bg-sage-soft px-2 py-0.5 text-[0.72rem] font-medium text-moss sm:text-[0.75rem]", i > 0 && "max-sm:hidden")}
+              >
                 {g.short}
               </li>
             ))}
           </ul>
         )}
-        <h3 className="mt-1.5 text-[1.02rem] font-semibold leading-snug text-ink md:font-display md:text-[1.4rem] md:font-normal md:leading-[1.1] md:tracking-[-0.015em]">
+        {/* Two lines kept for the name, so prices line up across a row. */}
+        <h3 className="mt-2 line-clamp-2 min-h-[2.5em] text-[0.95rem] font-semibold leading-[1.25] text-ink sm:text-[1.02rem]">
           {product.name}
         </h3>
-        <p className="mt-1 line-clamp-2 text-[0.86rem] leading-snug text-ink-2 md:mt-1.5 md:text-[0.9rem]">{oneLiner(product)}</p>
-      </div>
-      <div className="col-span-2 mt-3 flex items-center justify-between gap-3 border-t border-ink/[0.07] pt-3 md:mt-auto md:border-0 md:px-5 md:pb-4 md:pt-4">
-        <div className="min-w-0 leading-tight">
-          <div className="price text-[1.05rem] font-semibold text-ink">{kes(offer.price)}</div>
-          <div className="mt-0.5 text-[0.8rem] text-ink-3">
-            {pack} · {supplyShort(product.supplyDays)}
+        <p className="mt-1 line-clamp-2 min-h-[2.75em] text-[0.86rem] leading-[1.375] text-ink-2 max-sm:hidden">{oneLiner(product)}</p>
+
+        <div className="mt-auto pt-3">
+          <div className="price text-[1.05rem] font-semibold leading-tight text-ink sm:text-[1.1rem]">{kes(offer.price)}</div>
+          <div className="mt-0.5 truncate text-[0.78rem] text-ink-3 sm:text-[0.8rem]">
+            {pack}
+            <span className="max-sm:hidden"> · {supplyShort(product.supplyDays)}</span>
           </div>
-          {out && <div className="mt-0.5 text-[0.8rem] font-medium text-caution">Out of stock right now</div>}
+          {out ? (
+            <div className="mt-3 text-[0.82rem] font-medium text-caution">Out of stock right now</div>
+          ) : (
+            <AddButton product={product} full className="mt-3" />
+          )}
         </div>
-        {!out && <AddButton product={product} />}
       </div>
     </article>
   );

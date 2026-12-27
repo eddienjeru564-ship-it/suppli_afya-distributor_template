@@ -16,8 +16,8 @@ import { askMessage } from "@/storefront/messages";
 import { listings, matchesQuery, servesGoal } from "@/storefront/products";
 
 /** How many products show before "Show all": enough to scan, not a wall (four of these on phones, where each is a full row). */
-const FIRST_VIEW = 6;
-const PHONE_VIEW = 4;
+const FIRST_VIEW = 12;
+const PHONE_VIEW = 6;
 
 /**
  * For customers who know what they want: find it by name, or narrow by what it's for.
@@ -199,7 +199,7 @@ export function Catalogue() {
             </div>
           </div>
         ) : (
-          <m.ul layout={!reduce} className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-5 lg:grid-cols-3">
+          <m.ul layout={!reduce} className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 md:gap-5 lg:grid-cols-4 lg:gap-6">
             <AnimatePresence initial={false} mode="popLayout">
               {shown.map((l, i) => (
                 <m.li
