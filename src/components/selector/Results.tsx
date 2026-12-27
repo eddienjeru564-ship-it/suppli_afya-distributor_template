@@ -620,25 +620,27 @@ function PlanCard({ s, view }: { s: PricedSuggestions; view: PlanView }) {
                   type="button"
                   onClick={() => openProduct(p.id)}
                   aria-label={`More about ${p.name}`}
-                  className="group grid w-full grid-cols-[3.75rem_minmax(0,1fr)_auto] items-start gap-x-3.5 py-3.5 text-left sm:grid-cols-[4rem_minmax(0,1fr)_auto]"
+                  className="group grid w-full grid-cols-[3.5rem_minmax(0,1fr)] items-start gap-x-3.5 py-3.5 text-left sm:grid-cols-[3.75rem_minmax(0,1fr)]"
                 >
-                  <PackArt product={p} thumb sizes="64px" className="aspect-square w-full rounded-xl ring-1 ring-ink/[0.06]" />
-                  <span className="min-w-0 pt-0.5 leading-tight">
-                    <span className="block text-[1rem] font-semibold text-ink underline-offset-4 group-hover:underline">{p.name}</span>
-                    <span className="mt-1 block text-[0.84rem] text-ink-3">
-                      {x.rec.covers.length ? `For ${x.rec.covers.map((g) => goalLabel(g).toLowerCase()).join(" and ")}` : "A strong match for you"}
-                    </span>
-                    {x.rec.reasons[0] && (
-                      <span className="mt-1.5 flex gap-1.5 text-[0.82rem] leading-snug text-ink-2">
-                        <Check className="mt-[0.15rem] h-3.5 w-3.5 shrink-0 text-accent" />
-                        <span className="line-clamp-2">{x.rec.reasons[0]}</span>
+                  <PackArt product={p} thumb sizes="64px" className="row-span-2 aspect-square w-full rounded-xl ring-1 ring-ink/[0.06]" />
+                  <span className="flex min-w-0 items-start justify-between gap-3 pt-0.5 leading-tight">
+                    <span className="min-w-0">
+                      <span className="block text-[1rem] font-semibold text-ink underline-offset-4 group-hover:underline">{p.name}</span>
+                      <span className="mt-1 block text-[0.84rem] text-ink-3">
+                        {x.rec.covers.length ? `For ${x.rec.covers.map((g) => goalLabel(g).toLowerCase()).join(" and ")}` : "A strong match for you"}
                       </span>
-                    )}
+                    </span>
+                    <span className="shrink-0 text-right">
+                      <span className="price block text-[1rem] font-semibold text-ink">{x.listing ? kes(x.listing.offer.price) : <span className="text-ink-3">Ask</span>}</span>
+                      {pack && <span className="mt-1 block whitespace-nowrap text-[0.78rem] text-ink-3">{pack}</span>}
+                    </span>
                   </span>
-                  <span className="pt-0.5 text-right leading-tight">
-                    <span className="price block text-[1rem] font-semibold text-ink">{x.listing ? kes(x.listing.offer.price) : <span className="text-ink-3">Ask</span>}</span>
-                    {pack && <span className="mt-1 block whitespace-nowrap text-[0.78rem] text-ink-3">{pack}</span>}
-                  </span>
+                  {x.rec.reasons[0] && (
+                    <span className="mt-2 flex gap-1.5 text-[0.84rem] leading-snug text-ink-2">
+                      <Check className="mt-[0.15rem] h-3.5 w-3.5 shrink-0 text-accent" />
+                      <span className="line-clamp-2">{x.rec.reasons[0]}</span>
+                    </span>
+                  )}
                 </button>
               </li>
             );
@@ -680,9 +682,12 @@ function PlanCard({ s, view }: { s: PricedSuggestions; view: PlanView }) {
               <span className="price text-[1.6rem] font-semibold leading-none text-ink">{kes(s.coreTotal)}</span>
             </div>
             {monthly && (
-              <p className="mt-1.5 flex items-center justify-end gap-1.5 text-right text-[0.8rem] leading-snug text-ink-3">
-                <Clock className="h-3.5 w-3.5 shrink-0" />
-                About {kes(monthly)} a month if you keep taking {s.orderableCore.length > 1 ? "everything" : "it"}
+              <p className="mt-2 flex gap-1.5 text-[0.82rem] leading-snug text-ink-3">
+                <Clock className="mt-[0.1rem] h-3.5 w-3.5 shrink-0" />
+                <span>
+                  About <span className="price font-semibold text-ink-2">{kes(monthly)}</span> a month if you keep taking{" "}
+                  {s.orderableCore.length > 1 ? "everything" : "it"}
+                </span>
               </p>
             )}
             {allIn ? (
