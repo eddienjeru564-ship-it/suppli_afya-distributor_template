@@ -59,10 +59,9 @@ export function ProductCard({ listing, className }: { listing: Listing; classNam
 
         <div className="mt-auto pt-3">
           <div className="price text-[1.05rem] font-semibold leading-tight text-ink sm:text-[1.1rem]">{kes(offer.price)}</div>
-          <div className="mt-0.5 truncate text-[0.78rem] text-ink-3 sm:text-[0.8rem]">
-            {pack}
-            <span className="max-sm:hidden"> · {supplyShort(product.supplyDays)}</span>
-          </div>
+          {/* Pack, then (tablet up) how long it lasts on a line of its own, so neither is cut short. */}
+          <div className="mt-0.5 truncate text-[0.78rem] text-ink-3 sm:text-[0.8rem]">{pack}</div>
+          <div className="truncate text-[0.8rem] text-ink-3 max-sm:hidden">{supplyShort(product.supplyDays)}</div>
           {out ? (
             <div className="mt-3 text-[0.82rem] font-medium text-caution">Out of stock right now</div>
           ) : (
