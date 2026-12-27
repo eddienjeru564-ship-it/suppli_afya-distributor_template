@@ -129,12 +129,16 @@ export function checkNotes(p: Product, distributorFirstName: string): string[] {
   if (t.caffeine) out.push("Contains caffeine.");
   if (t.mayContainSugar) out.push("Sachets like this usually include sugar and creamer. Check the label if you're watching your sugar.");
   if (t.stimulant) out.push("Contains a mild stimulant, which isn't advised with high blood pressure or heart problems.");
-  if (t.clotting === "strong") out.push("Can affect blood clotting, so it isn't advised with blood thinners or a bleeding disorder.");
-  if (t.clotting === "mild") out.push("May thin the blood slightly. If you take blood thinners, check with your doctor first.");
-  if (t.lowersBloodSugar) out.push("Can lower blood sugar. If you take diabetes medicine, talk to your doctor before starting.");
-  if (t.mayLowerBp) out.push("May add to the effect of blood pressure medicine. If you take it, keep an eye on your readings.");
-  if (t.moodMedInteraction) out.push("Can interact with some antidepressants and sleeping pills. If you take them, check with your pharmacist first.");
+  if (t.clotting === "strong") out.push("Can affect blood clotting, so it isn't advised with blood thinners, daily painkillers, a bleeding disorder or before an operation.");
+  if (t.clotting === "mild") out.push("May affect bleeding. If you take blood thinners or daily painkillers, or have an operation coming up, check with your doctor first.");
+  if (t.lowersBloodSugar) out.push("Can lower blood sugar. If you have diabetes or take medicine for it, talk to your doctor before starting.");
+  if (t.mayLowerBp) out.push("May affect blood pressure. With high blood pressure, heart disease or medicine for either, check with your doctor first.");
+  if (t.moodMedInteraction) out.push("Can interact with some antidepressants, sleeping pills, ARVs and epilepsy medicine. If you take any, check with your pharmacist first.");
   if (t.immuneActive) out.push("Acts on the immune system. With an autoimmune condition or during cancer treatment, check with your doctor first.");
+  if (t.bindsMedicines) out.push("Can stop some medicines from being absorbed, such as ARVs, thyroid medicine and some antibiotics. Ask your pharmacist about timing.");
+  if (t.liverCaution) out.push("Liver problems have been reported with reishi powder. If you have a liver condition, check with your doctor first.");
+  if (p.format === "capsules" && !t.shellConfirmed)
+    out.push(`What the capsule is made from hasn't been confirmed yet. If you avoid pork or animal products, ask ${distributorFirstName} first.`);
   if (t.sexualHealth) out.push("Not advised with heart disease unless your doctor agrees. With high blood pressure, check with your doctor first.");
   if (t.topical) out.push("For external use.");
   if (t.notInPregnancy) out.push("Not advised during pregnancy or breastfeeding.");

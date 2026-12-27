@@ -4,7 +4,7 @@ import { CATALOGUE } from "./catalogue";
 import { pruneAnswers } from "./flow";
 import { goalLabel } from "./goals";
 import { deriveProfile } from "./profile";
-import { checkPlan, checkProduct } from "./safety";
+import { checkPlan, checkProduct, clashes } from "./safety";
 import type {
   Answers,
   EngineResult,
@@ -14,12 +14,18 @@ import type {
   Profile,
   Recommendation,
   SignalId,
+  UnmetGoal,
+  UnmetWhy,
 } from "./types";
 
 /** How much a goal's signals count, by the rank the person gave that goal. */
 const RANK_WEIGHT = [1, 0.82, 0.68];
 /** Signals that only come from lifestyle answers count for less. */
 const LIFESTYLE_WEIGHT = 0.4;
+/** An answer has to say more than "now and then" before we suggest a product for it. */
+const MIN_NEED = 0.5;
+/** How well a product must match something the customer said. Weaker links don't earn a suggestion. */
+const MIN_AFFINITY = 0.6;
 /** Minimum match before a product can be the pick for a goal. */
 const GOAL_THRESHOLD = 0.15;
 /** Minimum overall match for an add-on. */
@@ -42,7 +48,11 @@ function scoreProduct(product: Product, p: Profile): Omit<Scored, "cautions"> {
   const contributions: Scored["contributions"] = [];
   for (const [s, affinity] of Object.entries(product.supports) as [SignalId, number][]) {
     const strength = p.signals[s] ?? 0;
-    if (strength <= 0) continue;
+    // "Lose a little" is a real wish, so weight counts from any level.
+    if (strength <= MIN_NEED && !(s === "weight" && strength > 0)) continue;
+    const goal = p.signalGoal[s];
+    // A diagnosis or a symptom to have checked never raises a product.
+    if (goal && p.doctorFirst.includes(goal)) continue;
     contributions.push({ signal: s, value: strength * affinity * signalWeight(p, s) });
   }
   contributions.sort((a, b) => b.value - a.value);
@@ -63,6 +73,11 @@ function audienceFits(product: Product, p: Profile) {
   if (a.sex && p.sex !== "undisclosed" && a.sex !== p.sex) return false;
   if (a.minAge && p.age !== null && p.age < a.minAge) return false;
   return true;
+}
+
+/** Whether a product is made for something this customer told us, optionally for one goal. */
+function matches(s: Scored, p: Profile, goal?: GoalId) {
+  return s.contributions.some((c) => (!goal || p.signalGoal[c.signal] === goal) && (s.product.supports[c.signal] ?? 0) >= MIN_AFFINITY);
 }
 
 /** Signals that describe opposite situations; only the stronger one may explain a pick. */
@@ -86,22 +101,36 @@ function reasonsFor(s: Scored): string[] {
   return out;
 }
 
+/** The real reason a goal has no product. */
+function whyUnmet(goal: GoalId, p: Profile, excluded: Product[]): UnmetWhy {
+  if (p.doctorFirst.includes(goal)) return "doctor";
+  const needs = (Object.keys(p.signals) as SignalId[]).filter((s) => p.signalGoal[s] === goal && (p.signals[s] ?? 0) > MIN_NEED);
+  if (needs.length === 0) return "not-needed";
+  const fits = (x: Product) => x.goals.includes(goal) && needs.some((s) => (x.supports[s] ?? 0) >= MIN_AFFINITY);
+  return excluded.some(fits) ? "safety" : "no-match";
+}
+
 /**
- * What we say when no product suits a goal. Sleep and stress has no headline product on purpose
- * (docs/DECISIONS.md, #3), so it says so plainly; other goals usually miss because a safety rule
- * left the only suitable product out, which the "left out" list explains.
+ * What we say when a goal has no product. Sleep and stress has no headline product on purpose
+ * (docs/DECISIONS.md, #3), so it says so plainly; every other goal gets the real reason.
  */
-export function unmetNote(goal: GoalId, hasHabits: boolean): string {
+export function unmetNote(goal: GoalId, hasHabits: boolean, why: UnmetWhy = "safety"): string {
   const next = hasHabits ? "Start with the small changes below, and your distributor can talk you through anything else." : "Your distributor can talk you through other options.";
+  const name = goalLabel(goal).toLowerCase();
   if (goal === "sleep_stress")
     return `For sleep and stress, we'd start with daily habits rather than a product. ${hasHabits ? "The small changes below are the usual first step, and your distributor can talk it through with you." : "Your distributor can talk it through with you."}`;
-  return `We haven't suggested a ${goalLabel(goal).toLowerCase()} product, because none suits your answers well enough. ${next}`;
+  if (why === "doctor") return `For ${name}, please speak to a doctor or pharmacist before you choose a product. What you told us is worth checking first.`;
+  if (why === "not-needed") return `For ${name}, your answers don't point to a product you need right now. ${next}`;
+  if (why === "combination") return `We haven't suggested a ${name} product, because it shouldn't be combined with one already in your plan. ${next}`;
+  if (why === "no-match") return `We haven't suggested a ${name} product, because nothing in the range is a good match. ${next}`;
+  return `We haven't suggested a ${name} product, because none suits your answers well enough. ${next}`;
 }
 
 /** People working on sugar, weight or post-meal crashes. */
 function watchingSugar(p: Profile) {
   return (
     p.conditions.includes("diabetes") ||
+    p.treatAs.includes("diabetes") ||
     p.goals.includes("blood_sugar") ||
     p.goals.includes("weight") ||
     (p.signals.energy_crash ?? 0) >= 0.5
@@ -134,7 +163,7 @@ export function recommend(rawAnswers: Answers, opts: { salt?: string } = {}): En
   const scored: Scored[] = [];
   const excludedAll: (Exclusion & { score: number })[] = [];
   for (const product of CATALOGUE) {
-    if (!audienceFits(product, profile)) continue;
+    if (product.assistedOnly || !audienceFits(product, profile)) continue;
     const base = scoreProduct(product, profile);
     const verdict = checkProduct(product, profile);
     if (verdict.exclude) {
@@ -148,7 +177,7 @@ export function recommend(rawAnswers: Answers, opts: { salt?: string } = {}): En
   const addons: Recommendation[] = [];
   const planNotes = [...plan.notes];
   const usedGroups = new Set<string>();
-  const unmet: GoalId[] = [];
+  const unmet: UnmetGoal[] = [];
 
   const take = (s: Scored, role: Recommendation["role"], covers: GoalId[]) => {
     if (s.product.group) usedGroups.add(s.product.group);
@@ -162,19 +191,22 @@ export function recommend(rawAnswers: Answers, opts: { salt?: string } = {}): En
     };
     (role === "core" ? core : addons).push(rec);
   };
+  /** Same job as something in the plan, or an effect that shouldn't be doubled up. */
+  const combines = (s: Scored) =>
+    !(s.product.group && usedGroups.has(s.product.group)) && ![...core, ...addons].some((r) => clashes(r.product, s.product));
   const picked = (id: string) => core.some((r) => r.product.id === id) || addons.some((r) => r.product.id === id);
 
   if (plan.status !== "clinic-first") {
     // One headline product per goal, in the order the person ranked them.
     for (const goal of profile.goals) {
       const options = scored
-        .filter((s) => s.product.goals.includes(goal))
+        .filter((s) => s.product.goals.includes(goal) && matches(s, profile, goal))
         .map((s) => ({ s, g: goalScore(s, goal, profile) }))
         .filter((x) => x.g > GOAL_THRESHOLD)
         .sort((a, b) => b.g + 0.35 * (b.s.score - b.g) - (a.g + 0.35 * (a.s.score - a.g)));
 
       if (options.length === 0) {
-        unmet.push(goal);
+        unmet.push({ goal, why: whyUnmet(goal, profile, excludedAll.map((e) => e.product)), note: "" });
         continue;
       }
       const best = options[0];
@@ -183,11 +215,12 @@ export function recommend(rawAnswers: Answers, opts: { salt?: string } = {}): En
         existing.covers.push(goal);
         continue;
       }
-      const choice = options.find((x) => !picked(x.s.product.id) && !(x.s.product.group && usedGroups.has(x.s.product.group)));
+      const choice = options.find((x) => !picked(x.s.product.id) && combines(x.s));
       if (!choice) {
         // Everything suitable is already in the plan through another goal.
         const covering = core.find((r) => options.some((o) => o.s.product.id === r.product.id));
         if (covering) covering.covers.push(goal);
+        else unmet.push({ goal, why: "combination", note: "" });
         continue;
       }
       take(choice.s, "core", [goal]);
@@ -196,7 +229,7 @@ export function recommend(rawAnswers: Answers, opts: { salt?: string } = {}): En
     // A complete plan can carry one more strong match as a core product.
     if (profile.planSize === "complete") {
       const extra = scored
-        .filter((s) => !picked(s.product.id) && !(s.product.group && usedGroups.has(s.product.group)) && s.score >= 0.45)
+        .filter((s) => !picked(s.product.id) && combines(s) && matches(s, profile) && s.score >= 0.45)
         .sort((a, b) => b.score - a.score)[0];
       if (extra) {
         const covers = profile.goals.filter((g) => goalScore(extra, g, profile) > GOAL_THRESHOLD);
@@ -213,7 +246,8 @@ export function recommend(rawAnswers: Answers, opts: { salt?: string } = {}): En
 
     // Add-ons: good matches that didn't make the core plan, including ones
     // driven by lifestyle (e.g. low vegetables, alcohol).
-    const addonLimit = profile.planSize === "complete" ? 3 : 2;
+    // Someone who asks for one product gets one product.
+    const addonLimit = { one: 0, focused: 2, complete: 3 }[profile.planSize];
     const addonPool = [
       ...trimmed.map((r) => scored.find((s) => s.product.id === r.product.id)!).filter(Boolean),
       ...scored,
@@ -224,7 +258,7 @@ export function recommend(rawAnswers: Answers, opts: { salt?: string } = {}): En
       if (seen.has(s.product.id)) continue;
       seen.add(s.product.id);
       if (picked(s.product.id)) continue;
-      if (s.product.group && usedGroups.has(s.product.group)) continue;
+      if (!combines(s) || !matches(s, profile)) continue;
       if (s.score < ADDON_THRESHOLD) continue;
       const covers = profile.goals.filter((g) => goalScore(s, g, profile) > GOAL_THRESHOLD);
       take(s, "addon", covers);
@@ -232,7 +266,10 @@ export function recommend(rawAnswers: Answers, opts: { salt?: string } = {}): En
 
     // A goal with no suitable product still gets a clear next step, never a dead end.
     const habits = pickHabits(profile);
-    for (const goal of unmet) planNotes.push(unmetNote(goal, habits.length > 0));
+    for (const u of unmet) {
+      u.note = unmetNote(u.goal, habits.length > 0, u.why);
+      planNotes.push(u.note);
+    }
   } else if (profile.sex !== "male") {
     planNotes.push(
       "If your clinic agrees, FemiCalcium D3 is BF Suma's calcium and vitamin D product for pregnancy and breastfeeding. It's worth asking about at your next visit.",
@@ -264,6 +301,7 @@ export function recommend(rawAnswers: Answers, opts: { salt?: string } = {}): En
     habits: pickHabits(profile),
     seeDoctor,
     planNotes,
+    unmet,
     heard: summarise(profile),
     ref: referenceFor(answers, opts.salt),
   };

@@ -13,7 +13,7 @@ import {
   whatsappMessage,
   type Answers,
 } from "./index";
-import { checkProduct } from "./safety";
+import { checkProduct, clashes } from "./safety";
 
 const ctx = { distributorName: "Grace Wambui", distributorFirstName: "Grace" };
 
@@ -68,7 +68,7 @@ describe("recommendations", () => {
       ...base,
       age: 62,
       goals: ["joints"],
-      joint_issues: ["pain", "arthritis"],
+      joint_issues: ["pain", "stiffness"],
       joint_duration: "years",
       bone_risk: "no",
     });
@@ -140,8 +140,9 @@ describe("safety", () => {
       bone_risk: "no",
     });
     expect(all(r)).not.toContain("gluzojoint-f");
-    const arthro = r.core.find((c) => c.product.id === "arthroxtra");
-    expect(arthro?.cautions.join(" ")).toMatch(/pork/);
+    // ArthroXtra's chondroitin source isn't confirmed, so it's left out too, and we say so.
+    expect(all(r)).not.toContain("arthroxtra");
+    expect(r.excluded.find((e) => e.product.id === "arthroxtra")?.reason).toMatch(/haven't confirmed/);
   });
 
   it("leaves out ginkgo and MicrO2 Cycle for people on blood thinners", () => {
@@ -157,18 +158,19 @@ describe("safety", () => {
     expect(r.status).toBe("review");
   });
 
-  it("warns about blood sugar products alongside diabetes medicine", () => {
+  it("sends diabetes to a doctor instead of suggesting a blood sugar product", () => {
     const r = recommend({ ...base, goals: ["blood_sugar"], sugar_status: "diabetic", sugar_meds: "yes" });
-    expect(r.core[0].product.traits.lowersBloodSugar).toBe(true);
-    expect(r.core[0].cautions.join(" ")).toMatch(/diabetes medicine/);
+    expect(all(r)).toEqual([]);
+    expect(r.unmet).toMatchObject([{ goal: "blood_sugar", why: "doctor" }]);
+    expect(r.status).toBe("review");
     expect(r.profile.medications).toContain("diabetes_meds");
   });
 
-  it("leaves out Relivin Tea when caffeine doesn't agree: it's made with green tea", () => {
-    const r = recommend({ ...base, restrictions: ["caffeine"], goals: ["heart"], heart_concerns: ["bp"] });
-    expect(all(r)).not.toContain("relivin-tea");
-    const ok = recommend({ ...base, goals: ["heart"], heart_concerns: ["bp"] });
-    expect(all(ok)).toContain("relivin-tea");
+  it("never suggests a product for high blood pressure, and counts it for every other goal", () => {
+    const r = recommend({ ...base, sex: "male", pregnancy: undefined, goals: ["heart", "mens_health"], heart_concerns: ["bp"], men_concerns: ["vitality"] });
+    expect(all(r)).toEqual([]);
+    expect(r.unmet.map((u) => u.why)).toEqual(["doctor", "safety"]);
+    expect(r.profile.conditions).toContain("bp");
   });
 
   it("never suggests something with caffeine for sleep and stress", () => {
@@ -210,7 +212,8 @@ describe("safety", () => {
       men_concerns: ["performance", "prostate"],
     });
     expect(all(r)).not.toContain("xpower-man-plus");
-    expect(ids(r)).toContain("prostatrelax");
+    expect(all(r)).toEqual([]);
+    expect(r.unmet[0].why).toBe("doctor");
     expect(r.seeDoctor.join(" ")).toMatch(/PSA/);
   });
 
@@ -232,6 +235,124 @@ describe("safety", () => {
       plan_size: "complete",
     });
     for (const r of [...m.core, ...m.addons]) expect(r.product.audience?.sex).not.toBe("female");
+  });
+});
+
+/** What each answer leaves out, written out by hand. If a rule or a trait changes, this must be changed on purpose. */
+const LEAVES_OUT: Record<string, string[]> = {
+  "medications:thinners": ["ganoderma-spores", "quad-reishi", "cordyceps-coffee", "reishi-coffee", "micro2-cycle", "cerebrain", "arthroxtra", "gluzojoint-f", "youth-ever", "feminergy", "xpower-coffee"],
+  "medications:bp_meds": ["micro2-cycle", "relivin-tea", "ez-xlim", "xpower-man-plus", "xpower-coffee"],
+  "medications:diabetes_meds": ["ez-xlim", "gymeffect", "glugogone"],
+  "medications:arvs": ["cerebrain", "zaminocal-plus", "femicalcium-d3"],
+  "medications:mood": ["cerebrain", "ez-xlim"],
+  "medications:thyroid_meds": ["zaminocal-plus", "femicalcium-d3", "ez-xlim"],
+  "medications:short_course": ["zaminocal-plus", "femicalcium-d3"],
+  "medications:hormones": [],
+  "medications:other": [],
+  "conditions:diabetes": ["ez-xlim", "gymeffect", "glugogone"],
+  "conditions:bp": ["micro2-cycle", "relivin-tea", "ez-xlim", "xpower-man-plus", "xpower-coffee"],
+  "conditions:kidney": ["zaminocal-plus", "femicalcium-d3"],
+  "conditions:liver": ["ganoderma-spores", "quad-reishi", "reishi-coffee"],
+  "conditions:ulcers": [],
+  "conditions:cancer": ["refined-yunzhi", "ganoderma-spores", "quad-reishi", "cordyceps-coffee", "reishi-coffee", "constirelax"],
+  "conditions:thyroid": ["zaminocal-plus", "femicalcium-d3", "ez-xlim"],
+  "conditions:epilepsy": ["cerebrain"],
+  "conditions:other": [],
+  "restrictions:shellfish": ["arthroxtra", "gluzojoint-f", "ez-xlim"],
+  "restrictions:soy": ["detoxilive"],
+  "restrictions:pork": ["refined-yunzhi", "ganoderma-spores", "quad-reishi", "detoxilive", "arthroxtra", "gluzojoint-f", "zaminocal-plus", "femicalcium-d3", "novel-depile", "gymeffect", "glugogone", "feminergy", "prostatrelax", "xpower-man-plus"],
+  "restrictions:caffeine": ["cordyceps-coffee", "reishi-coffee", "nmn-coffee", "relivin-tea", "xpower-coffee"],
+};
+LEAVES_OUT["medications:painkillers"] = LEAVES_OUT["conditions:bleeding"] = LEAVES_OUT["conditions:surgery"] = LEAVES_OUT["medications:thinners"];
+LEAVES_OUT["conditions:heart"] = LEAVES_OUT["conditions:bp"];
+LEAVES_OUT["conditions:autoimmune"] = LEAVES_OUT["conditions:cancer"];
+LEAVES_OUT["restrictions:vegetarian"] = [...LEAVES_OUT["restrictions:pork"], "ez-xlim"];
+
+describe("the safety table", () => {
+  const plain = recommend(base).profile;
+  it("covers every health answer we ask for", () => {
+    const asked = ["conditions", "medications", "restrictions"].flatMap((q) => QUESTIONS.find((x) => x.id === q)!.options!.filter((o) => o.id !== "none").map((o) => `${q}:${o.id}`));
+    expect(Object.keys(LEAVES_OUT).sort()).toEqual(asked.sort());
+  });
+  for (const [answer, expected] of Object.entries(LEAVES_OUT)) {
+    it(`${answer} leaves out exactly the right products`, () => {
+      const [q, id] = answer.split(":");
+      const out = CATALOGUE.filter((x) => checkProduct(x, { ...plain, [q]: [id] }).exclude).map((x) => x.id);
+      expect(out.sort()).toEqual([...expected].sort());
+    });
+  }
+  it("holds the plan for a pharmacist or doctor when it should", () => {
+    const status = (q: string, id: string) => recommend({ ...base, goals: ["skin_ageing"], skin_concerns: ["dull"], [q]: [id] }).status;
+    for (const key of Object.keys(LEAVES_OUT)) {
+      const [q, id] = key.split(":");
+      const ready = q === "restrictions" || ["bp", "ulcers"].includes(id);
+      expect(status(q, id), key).toBe(ready ? "ready" : "review");
+    }
+  });
+});
+
+describe("only what fits", () => {
+  const two = (x: Answers) => recommend({ ...base, sleep_hours: "7to8", ...x });
+
+  it("suggests nothing when the answers don't point to a need", () => {
+    const none: Answers[] = [
+      { goals: ["energy"], energy_level: 5, energy_dips: ["none"] },
+      { goals: ["immunity"], sick_often: "rarely", recovery: "quick" },
+      { goals: ["digestion"], gut_issues: ["none"], veg: "plenty" },
+      { goals: ["heart"], heart_concerns: ["general"] },
+      { goals: ["focus"], focus_issues: ["general"] },
+    ];
+    for (const a of none) {
+      const r = two({ veg: "plenty", sugary: "rarely", ...a });
+      expect(all(r), JSON.stringify(a)).toEqual([]);
+      expect(r.unmet[0].why).toBe("not-needed");
+      expect(r.planNotes).toContain(r.unmet[0].note);
+    }
+  });
+
+  it("gives someone who asks for one product exactly one", () => {
+    const r = two({ plan_size: "one", veg: "none", goals: ["immunity", "energy"], sick_often: "often", recovery: "slow", energy_level: 1, energy_dips: ["all_day"] });
+    expect(all(r)).toHaveLength(1);
+  });
+
+  it("never offers an expensive immune product for poor sleep", () => {
+    const r = recommend({ ...base, goals: ["sleep_stress"], stress_level: 5, sleep_quality: ["falling", "waking"], plan_size: "complete" });
+    expect(all(r).filter((id) => ["ganoderma-spores", "reishi-coffee"].includes(id))).toEqual([]);
+  });
+
+  it("counts a diagnosis from one goal for every other goal", () => {
+    const sugar = two({ goals: ["blood_sugar", "weight"], sugar_status: "diabetic", sugar_meds: "no", weight_goal: "some", weight_struggles: ["cravings"] });
+    expect(all(sugar)).not.toContain("gymeffect");
+    const liver = two({ goals: ["liver", "immunity"], liver_reasons: ["fatty"], sick_often: "often", recovery: "slow" });
+    expect(all(liver)).not.toContain("ganoderma-spores");
+    expect(liver.status).toBe("review");
+  });
+
+  it("is careful about borderline sugar without telling anyone the customer has diabetes", () => {
+    const r = two({ goals: ["blood_sugar", "weight"], sugar_status: "borderline", weight_goal: "some", weight_struggles: ["cravings"] });
+    expect(all(r)).not.toContain("gymeffect");
+    expect(r.profile.conditions).toEqual([]);
+    expect(distributorBrief(r).flags).toEqual([]);
+  });
+
+  it("never swaps in a bone product for joint pain because of someone's age", () => {
+    const r = two({ age: 62, goals: ["joints"], joint_issues: ["pain"], joint_duration: "years", bone_risk: "no", medications: ["thinners"] });
+    expect(all(r)).toEqual([]);
+    expect(r.unmet[0].why).toBe("safety");
+    const asked = two({ age: 62, goals: ["joints"], joint_issues: ["bones"], bone_risk: "yes" });
+    expect(asked.core[0].product.group).toBe("calcium");
+  });
+
+  it("never pairs ginkgo with danshen", () => {
+    const r = two({ goals: ["focus", "heart"], focus_issues: ["memory"], heart_concerns: ["circulation"], plan_size: "complete" });
+    expect(all(r)).toContain("cerebrain");
+    expect(all(r)).not.toContain("micro2-cycle");
+    expect(r.unmet).toMatchObject([{ goal: "heart", why: "combination" }]);
+  });
+
+  it("never picks a product that only the distributor should discuss", () => {
+    const only = CATALOGUE.filter((x) => x.assistedOnly).map((x) => x.id);
+    expect(only.sort()).toEqual(["detoxilive", "ez-xlim", "glugogone", "novel-depile", "prostatrelax", "relivin-tea"]);
   });
 });
 
@@ -282,6 +403,15 @@ describe("handoff", () => {
     expect(msg).toContain(r.ref);
     const link = whatsappLink("+254 712 345 678", msg);
     expect(link.startsWith("https://wa.me/254712345678?text=")).toBe(true);
+  });
+
+  it("never puts a condition, medicine, allergy or pregnancy in the WhatsApp message", () => {
+    const goals: Answers = { goals: ["skin_ageing"], skin_concerns: ["dull"] };
+    const HEALTH = /diabet|pressure|heart disease|kidney|liver|ulcer|bleed|cancer|immune cond|thyroid|epilep|seizure|operation|thinner|ARV|HIV|antidepress|sleeping pill|painkill|antibiotic|TB|malaria|contracep|HRT|prescription|shellfish|soy|pork|halal|vegetarian|pregnan|breastfeed|baby/i;
+    for (const q of ["conditions", "medications", "restrictions"])
+      for (const o of QUESTIONS.find((x) => x.id === q)!.options!) expect(whatsappMessage(recommend({ ...base, ...goals, [q]: [o.id] }), ctx), o.id).not.toMatch(HEALTH);
+    for (const pregnancy of ["pregnant", "trying", "breastfeeding"]) expect(whatsappMessage(recommend({ ...base, ...goals, pregnancy }), ctx)).not.toMatch(HEALTH);
+    expect(whatsappMessage(recommend({ ...base, ...goals, medications: ["arvs"] }), ctx)).toMatch(/check this with a pharmacist or doctor/);
   });
 
   it("gives the distributor flags and an opener", () => {
@@ -347,7 +477,12 @@ describe("fuzz", () => {
       const groups = recs.map((x) => x.product.group).filter(Boolean);
       expect(new Set(groups).size).toBe(groups.length);
       expect(new Set(recs.map((x) => x.product.id)).size).toBe(recs.length);
+      if (r.profile.planSize === "one") expect(recs.length).toBeLessThanOrEqual(1);
+      for (const [x, y] of recs.flatMap((m, k) => recs.slice(k + 1).map((n) => [m, n]))) expect(clashes(x.product, y.product)).toBe(false);
+      // Every goal is covered, waiting for a bigger plan, or has a stated reason.
+      for (const u of r.unmet) expect(u.note.length).toBeGreaterThan(20);
       for (const rec of recs) {
+        expect(rec.product.assistedOnly).toBeFalsy();
         expect(checkProduct(rec.product, r.profile).exclude).toBeUndefined();
         const sex = rec.product.audience?.sex;
         if (sex && r.profile.sex !== "undisclosed") expect(sex).toBe(r.profile.sex);

@@ -1,23 +1,23 @@
 {
   "upstream": "github.com/eddienjeru564-ship-it/suppli_afya",
   "path": "src/engine",
-  "commit": "0e3e2fa5e0c673af43febe2ec8c4304577adc873",
-  "syncedAt": "2026-11-05",
+  "commit": "71a902e7166da785c3db3d11317eae5796d1fff9",
+  "syncedAt": "2026-12-27",
   "note": "Exact copy of the Suppli Afya engine. Do not edit here; change it upstream and run npm run engine:sync.",
   "files": {
-    "advice.ts": "ea5fa3e7bdfc607dc95727f1aa9f3018a9a1462652169305ced2e8d0c0532c4e",
+    "advice.ts": "eb8685dcd377527c2e33c75cdd04c46ff90f0d4940bfd6a428ffb17c438e57af",
     "answers.ts": "7b37f70f3530bf575d597173fb0a32840d8431fcdbeae1dd606fc523d29583e8",
-    "catalogue.ts": "2a25b43ad3ac98efd48ece12c0c2894ec62653e3cf08813f3e30e8c9b5175e49",
-    "engine.test.ts": "2d9f6bf857efc5e1bcecf74faa5b9ab614fd77f2814ffe17615588276cf5a21e",
+    "catalogue.ts": "a5aa1cbcf2512f0bbf12a74ee7e0e506d28b5880f724a718180a45eef6e57e97",
+    "engine.test.ts": "ffc1f575024b3ec2dc7f681b9b4098d3172356429642d558e7748ae8ea49e89b",
     "flow.ts": "696574fe89ad422249c97ae43d8d29a794d1b86c36fde7ac4c22abb4db6c5c71",
     "goals.ts": "9360991a81616f7f15d87fd75fa7a4ba97a633a18334477f412c7da78a335824",
-    "handoff.ts": "b939ecc8f3a44e48a2de090b7b2827029bf9e2ae479c88e6f0cfaa1f4916adb5",
+    "handoff.ts": "c88a36b4360e941cabe3eb274b617c5583ecc47c6c82785a3864395661056e7e",
     "index.ts": "7d4717099e64f5b33973561a47c7075c5adb977ca59525ed1f4855bd20a80596",
-    "profile.ts": "18204db2c59f99987af65beebbfb9ccbf73169c612bd31f974df7cad7fe8f1a6",
+    "profile.ts": "c02a38a661826582ead955bb5adcb65fa798102216977e1844a56f824a4ad007",
     "quality.test.ts": "fb49aabe5f7add8fac1c52f83e9dbe006c8ccc07bd32c59297a6cc6d1a7a5ad9",
-    "questions.ts": "903242792bf8e682cc9361e402afd48b8f92c4458f4996057ff19df3e535ba84",
-    "recommend.ts": "1b934aebe3c0d655f06acd0755943bf8b69d25f57f1abf43691b9bab1fe90ac2",
-    "safety.ts": "7f2aed47ea796715f010d297f04a6c53dbe74d937eb06e073f6ba0f30e8aa188",
-    "types.ts": "837b30a8a2c11100ef3528c240f75475ab2cff578d42bed9d858f0fafcf3f5aa"
+    "questions.ts": "3855cac4b4718a489023ed7fc635d59b2916d1c587acc453ec0e1817618a8279",
+    "recommend.ts": "2d291aeec5676497da9de7eb38679a30a4751d4690be59344efa545b13753672",
+    "safety.ts": "1c03d7d2c3fa5fd5b3aa48956fe19d7bc83f3bc397912842efd4784a7bdbb713",
+    "types.ts": "38d2101ca5a9ed32b4d43458cfc427bee0c9667cd570f5432695757d610bd8c3"
   }
 }

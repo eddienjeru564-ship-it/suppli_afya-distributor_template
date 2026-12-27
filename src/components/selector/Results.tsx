@@ -16,7 +16,7 @@ import { ChatPreview } from "@/components/whatsapp/ChatPreview";
 import { ContactAction } from "@/components/whatsapp/ContactAction";
 import { askMessage, goalMessage } from "@/storefront/messages";
 import { kes } from "@/storefront/money";
-import { answeredCount, goalLabel, perDay, planView, youSaid, type GoalBlock, type LeftOut, type PlanView } from "@/storefront/plan";
+import { answeredCount, goalLabel, perDay, planView, UNMET_TITLE, youSaid, type GoalBlock, type LeftOut, type PlanView } from "@/storefront/plan";
 import { FORMAT_LABEL, packOf, shortName, supplyShort } from "@/storefront/products";
 import { priceSuggestions, type PricedSuggestions, type Suggestion } from "@/storefront/suggestions";
 
@@ -324,8 +324,8 @@ function GoalSection({ block: b, total, said }: { block: GoalBlock; total: numbe
 
         {b.status === "unmet" && (
           <div className="rounded-card bg-surface p-4 ring-1 ring-ink/[0.07] sm:p-5">
-            <p className="text-[1rem] font-semibold text-ink">Nothing here suits you yet.</p>
-            {b.leftOut.length > 0 ? (
+            <p className="text-[1rem] font-semibold text-ink">{UNMET_TITLE[b.unmet?.why ?? "safety"]}</p>
+            {b.leftOut.length > 0 && b.unmet?.why === "safety" ? (
               <ul className="mt-2 grid gap-2">
                 {b.leftOut.map((e) => (
                   <li key={e.product.id} className="flex gap-2.5 text-[0.92rem] leading-relaxed">
@@ -337,9 +337,9 @@ function GoalSection({ block: b, total, said }: { block: GoalBlock; total: numbe
                 ))}
               </ul>
             ) : (
-              <p className="mt-1 text-[0.92rem] leading-relaxed text-ink-2">None of the products for this fits your answers.</p>
+              <p className="mt-1 text-[0.92rem] leading-relaxed text-ink-2">{b.unmet?.note}</p>
             )}
-            <p className="mt-2 text-[0.92rem] leading-relaxed text-ink-2">{first} can talk you through other options.</p>
+            {b.unmet?.why === "safety" && <p className="mt-2 text-[0.92rem] leading-relaxed text-ink-2">{first} can talk you through other options.</p>}
             <ContactAction text={goalMessage(sf, b.label.toLowerCase())} variant="outline" size="sm" className="mt-3">
               <WhatsAppIcon className="h-4 w-4 text-wa-deep" /> Ask {first} about {b.label.toLowerCase()}
             </ContactAction>
@@ -353,7 +353,7 @@ function GoalSection({ block: b, total, said }: { block: GoalBlock; total: numbe
             <LaterOptions items={b.later} goal={b.label.toLowerCase()} />
           ))}
 
-        {b.leftOut.length > 0 && b.status !== "unmet" && <LeftOutList items={b.leftOut} title="Left out for you" level="h3" />}
+        {b.leftOut.length > 0 && b.unmet?.why !== "safety" && <LeftOutList items={b.leftOut} title="Left out for you" level="h3" />}
       </div>
     </section>
   );

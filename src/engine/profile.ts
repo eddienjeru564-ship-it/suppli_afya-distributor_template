@@ -18,6 +18,20 @@ export function deriveProfile(a: Answers): Profile {
   const goals = list(a, "goals").filter((g): g is GoalId => g in GOALS_BY_ID);
   const rank = (g: GoalId) => goals.indexOf(g);
 
+  /**
+   * Some answers describe a diagnosis or a symptom to have checked. They never raise a product: they
+   * send that goal to a clinician, and count as a condition for every other goal too, so someone who
+   * ticks diabetes under one goal is never offered a blood sugar product under another.
+   */
+  const doctorFirst: GoalId[] = [];
+  /** Said outright in a goal answer. */
+  const said: string[] = [];
+  /** Not said, but handled as if it were. */
+  const treatAs: string[] = [];
+  const seeSomeone = (goal: GoalId) => {
+    if (!doctorFirst.includes(goal)) doctorFirst.push(goal);
+  };
+
   const add = (s: SignalId, value: number, goal?: GoalId) => {
     const v = Math.max(0, Math.min(1, value));
     if ((signals[s] ?? 0) < v) signals[s] = v;
@@ -65,11 +79,18 @@ export function deriveProfile(a: Answers): Profile {
       add("reflux", { sometimes: 0.4, weekly: 0.7, often: 1 }[one(a, "reflux_freq") ?? ""] ?? 0.6, "digestion");
     }
     if (has(a, "gut_issues", "piles")) add("piles", 0.9, "digestion");
+    // Piles and heartburn are for a clinician, but only take over the goal when nothing else was picked.
+    if (["piles", "reflux"].some((x) => has(a, "gut_issues", x)) && !["bloating", "constipation", "loose"].some((x) => has(a, "gut_issues", x)))
+      seeSomeone("digestion");
     if (has(a, "gut_issues", "none")) add("bloating", 0.35, "digestion");
   }
 
   // ---- joints & bones
   if (goals.includes("joints")) {
+    if (has(a, "joint_issues", "arthritis")) {
+      seeSomeone("joints");
+      treatAs.push("other");
+    }
     const jointTrouble = ["pain", "stiffness", "arthritis", "strain"].some((x) => has(a, "joint_issues", x));
     if (jointTrouble) {
       const dur = one(a, "joint_duration");
@@ -88,12 +109,21 @@ export function deriveProfile(a: Answers): Profile {
     const risk = one(a, "bone_risk");
     if (risk === "yes") add("bones", 0.9, "joints");
     if (risk === "unsure") add("bones", 0.45, "joints");
-    if (sex === "female" && age !== null && age >= 45) add("bones", 0.6, "joints");
-    if (age !== null && age >= 60) add("bones", 0.6, "joints");
+    // Age alone isn't something they asked for help with, so it stays below what counts as a need.
+    if (sex === "female" && age !== null && age >= 45) add("bones", 0.5, "joints");
+    if (age !== null && age >= 60) add("bones", 0.5, "joints");
   }
 
   // ---- heart
   if (goals.includes("heart")) {
+    if (has(a, "heart_concerns", "bp")) {
+      seeSomeone("heart");
+      said.push("bp");
+    }
+    if (has(a, "heart_concerns", "cholesterol")) {
+      seeSomeone("heart");
+      treatAs.push("other");
+    }
     if (has(a, "heart_concerns", "bp")) add("bp", 0.9, "heart");
     if (has(a, "heart_concerns", "cholesterol")) add("cholesterol", 0.9, "heart");
     if (has(a, "heart_concerns", "circulation")) add("circulation", 0.9, "heart");
@@ -107,6 +137,9 @@ export function deriveProfile(a: Answers): Profile {
   // ---- blood sugar
   if (goals.includes("blood_sugar")) {
     const status = one(a, "sugar_status");
+    if (status === "diabetic" || status === "borderline" || status === "family") seeSomeone("blood_sugar");
+    if (status === "diabetic") said.push("diabetes");
+    if (status === "borderline") treatAs.push("diabetes");
     const level = { diabetic: 1, borderline: 0.9, family: 0.55, cravings: 0.45 }[status ?? ""] ?? 0.5;
     add("blood_sugar", level, "blood_sugar");
     if (status === "cravings") add("sugar_cravings", 0.9, "blood_sugar");
@@ -162,6 +195,9 @@ export function deriveProfile(a: Answers): Profile {
 
   // ---- liver
   if (goals.includes("liver")) {
+    if (["fatty", "meds", "alcohol"].some((x) => has(a, "liver_reasons", x))) seeSomeone("liver");
+    if (has(a, "liver_reasons", "fatty")) treatAs.push("liver");
+    if (has(a, "liver_reasons", "meds")) treatAs.push("other");
     if (has(a, "liver_reasons", "alcohol")) {
       add("liver", 0.8, "liver");
       add("alcohol", 0.8, "liver");
@@ -173,6 +209,7 @@ export function deriveProfile(a: Answers): Profile {
 
   // ---- men
   if (goals.includes("mens_health")) {
+    if (has(a, "men_concerns", "prostate") || has(a, "men_concerns", "performance")) seeSomeone("mens_health");
     if (has(a, "men_concerns", "prostate")) add("prostate", 0.95, "mens_health");
     if (has(a, "men_concerns", "vitality")) add("male_vitality", 0.9, "mens_health");
     if (has(a, "men_concerns", "performance")) add("performance", 0.95, "mens_health");
@@ -212,7 +249,7 @@ export function deriveProfile(a: Answers): Profile {
   // ---- safety answers, merged with anything said earlier
   const conditions = list(a, "conditions").filter((x) => x !== "none");
   const medications = list(a, "medications").filter((x) => x !== "none");
-  if (one(a, "sugar_status") === "diabetic" && !conditions.includes("diabetes")) conditions.push("diabetes");
+  for (const c of said) if (!conditions.includes(c)) conditions.push(c);
   if (one(a, "sugar_meds") === "yes" && !medications.includes("diabetes_meds")) medications.push("diabetes_meds");
   const restrictions = list(a, "restrictions").filter((x) => x !== "none");
 
@@ -228,6 +265,8 @@ export function deriveProfile(a: Answers): Profile {
     signalGoal,
     conditions,
     medications,
+    treatAs: [...new Set(treatAs)].filter((c) => !conditions.includes(c)),
+    doctorFirst,
     restrictions,
     planSize: ((one(a, "plan_size") as PlanSize) ?? "focused") as PlanSize,
     experience: (one(a, "experience") as Profile["experience"]) ?? null,

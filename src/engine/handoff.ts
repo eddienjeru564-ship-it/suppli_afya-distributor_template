@@ -13,6 +13,9 @@ const MED_LABEL: Record<string, string> = {
   diabetes_meds: "diabetes medicine",
   arvs: "ARVs",
   mood: "antidepressants or sleeping pills",
+  painkillers: "painkillers most days",
+  thyroid_meds: "thyroid medicine",
+  short_course: "antibiotics, or TB or malaria treatment",
   hormones: "hormonal contraception or HRT",
   other: "other prescription medicine",
 };
@@ -28,6 +31,9 @@ const COND_LABEL: Record<string, string> = {
   cancer: "cancer treatment",
   autoimmune: "an autoimmune condition",
   thyroid: "a thyroid condition",
+  epilepsy: "epilepsy or seizures",
+  surgery: "an operation coming up",
+  other: "another condition they see a doctor about",
 };
 
 const RESTRICTION_LABEL: Record<string, string> = {
@@ -58,7 +64,13 @@ function cap(s: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-/** The message that opens in WhatsApp, written in the customer's voice. */
+/**
+ * The message that opens in WhatsApp, written in the customer's voice.
+ *
+ * It never names a condition, a medicine, an allergy or a pregnancy. Health details in a chat can be
+ * forwarded, backed up and read over someone's shoulder, and Kenyan law limits who may handle them.
+ * It says only that something needs checking first; the customer can share more if they choose to.
+ */
 export function whatsappMessage(r: EngineResult, ctx: EngineContext): string {
   const p = r.profile;
   const lines: string[] = [];
@@ -69,15 +81,15 @@ export function whatsappMessage(r: EngineResult, ctx: EngineContext): string {
   if (p.goals.length) lines.push(`*My goals:* ${p.goals.map((g, i) => `${i + 1}. ${GOALS_BY_ID[g].short}`).join(", ")}`);
 
   if (r.status === "clinic-first") {
-    lines.push(`*Note:* I'm ${p.pregnancy === "trying" ? "trying for a baby" : p.pregnancy}, so the assessment suggested I speak to my clinic first.`);
+    lines.push("*Note:* The assessment suggested I speak to my clinic before taking anything.");
   } else if (r.core.length) {
     lines.push(`*Suggested plan:* ${r.core.map((c) => c.product.name).join(", ")}`);
     if (r.addons.length) lines.push(`*Maybe later:* ${r.addons.map((c) => c.product.name).join(", ")}`);
     lines.push(`*I'd like to start with:* ${PLAN_SIZE_LABEL[p.planSize]}`);
   }
 
-  const flags = safetyFlags(r).filter((f) => !/^Pregnant|^Breastfeeding|^Trying/.test(f));
-  if (flags.length) lines.push(`*Please note:* ${flags.join("; ")}`);
+  if (r.status === "review") lines.push("*Please note:* I need to check this with a pharmacist or doctor before I order.");
+  else if (r.status === "ready" && safetyFlags(r).length) lines.push("*Please note:* I left some products out because of an allergy, my diet or my health.");
 
   lines.push("");
   lines.push(

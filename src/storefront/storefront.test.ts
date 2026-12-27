@@ -28,7 +28,7 @@ import {
 import photos from "./product-photos.json";
 import { checkNotes, listings, matchesQuery, oneLiner, packOf, shortName, supplyLabel, supplyShort } from "./products";
 import { nextShown, partProgress, previousShown, resumeAt, sectionLead } from "./progress";
-import { answeredCount, perDay, planView, youSaid } from "./plan";
+import { answeredCount, perDay, planView, UNMET_TITLE, youSaid } from "./plan";
 import { priceSuggestions } from "./suggestions";
 import type { Storefront } from "./types";
 import { contrast, validateStorefront } from "./validate";
@@ -182,7 +182,7 @@ describe("products", () => {
 
   it("says what every safety trait means, and nothing else", () => {
     // If the engine gains a trait, this fails until the product page knows how to explain it.
-    const explained = new Set(["shellfish", "pork", "porkUnconfirmed", "soy", "caffeine", "mayContainSugar", "stimulant", "clotting", "lowersBloodSugar", "mayLowerBp", "moodMedInteraction", "immuneActive", "sexualHealth", "topical", "notInPregnancy"]);
+    const explained = new Set(["shellfish", "pork", "porkUnconfirmed", "soy", "caffeine", "mayContainSugar", "stimulant", "clotting", "lowersBloodSugar", "mayLowerBp", "moodMedInteraction", "bindsMedicines", "liverCaution", "immuneActive", "sexualHealth", "topical", "notInPregnancy"]);
     const silent = new Set(["premium"]); // premium isn't a safety fact
     for (const p of CATALOGUE) {
       for (const [trait, value] of Object.entries(p.traits)) {
@@ -190,7 +190,7 @@ describe("products", () => {
         expect(explained.has(trait) || silent.has(trait), `${p.id}.${trait} has no customer wording`).toBe(true);
       }
       const notes = checkNotes(p, "Amani");
-      const expected = Object.entries(p.traits).filter(([k, v]) => v && explained.has(k)).length;
+      const expected = Object.entries(p.traits).filter(([k, v]) => v && explained.has(k)).length + (p.format === "capsules" && !p.traits.shellConfirmed ? 1 : 0);
       expect(notes).toHaveLength(expected);
       for (const n of notes) expect(n).not.toMatch(/\b(cure|treat|prevent|heal)s?\b/i);
     }
@@ -455,7 +455,7 @@ describe("results, goal by goal", () => {
     sugary: "daily",
     water: "low",
     active: "none",
-    sleep_hours: "lt5",
+    sleep_hours: "7to8",
     alcohol: "none",
     smoke: "yes",
     conditions: ["none"],
@@ -497,8 +497,25 @@ describe("results, goal by goal", () => {
     // The engine's "nothing suits" note moves into the goal instead of repeating at the top.
     expect(result.planNotes.some((n) => n.startsWith("We haven't suggested a joints & bones product"))).toBe(true);
     expect(v.notes.some((n) => n.startsWith("We haven't suggested"))).toBe(false);
-    expect(v.unmet).toEqual(["joints"]);
+    expect(v.unmet).toEqual(["joints", "heart"]);
     expect(v.otherLeftOut.length + v.goals.reduce((n, g) => n + g.leftOut.length, 0)).toBe(result.excluded.length);
+  });
+
+  it("gives the real reason when a goal has no product, and never repeats it at the top", () => {
+    const cases: [Answers, string][] = [
+      [{ ...base, goals: ["energy"], sleep_hours: "lt5" }, "safety"],
+      [{ ...base, goals: ["blood_sugar"], sugar_status: "diabetic", sugar_meds: "yes" }, "doctor"],
+      [{ ...base, goals: ["immunity"], sick_often: "rarely", recovery: "quick" }, "not-needed"],
+      [{ ...base, goals: ["womens_health"], women_concerns: ["menopause"] }, "no-match"],
+      [{ ...base, goals: ["sleep_stress"], stress_level: 4, sleep_quality: ["falling"] }, "no-match"],
+    ];
+    for (const [a, why] of cases) {
+      const { view: v } = view(a);
+      expect(v.goals[0].status).toBe("unmet");
+      expect(v.goals[0].unmet?.why).toBe(why);
+      expect(UNMET_TITLE[v.goals[0].unmet!.why]).toBeTruthy();
+      expect(v.notes).not.toContain(v.goals[0].unmet!.note);
+    }
   });
 
   it("keeps a smaller plan small, and says the other goals can wait", () => {

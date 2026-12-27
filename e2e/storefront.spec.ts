@@ -126,11 +126,11 @@ test("the questions flow on their own, and a quick extra tap never skips one", a
   // "None of these" moves on by itself.
   await expect(on(page, "conditions")).toBeVisible();
   await sheet(page).getByRole("checkbox", { name: "None of these" }).click();
-  await expect(sheet(page).getByRole("heading", { name: "Do you take any of these regularly?" })).toBeVisible();
+  await expect(sheet(page).getByRole("heading", { name: "Do you take any of these at the moment?" })).toBeVisible();
 
   // Tapping Continue straight after doesn't move on twice.
   await sheet(page).getByRole("checkbox", { name: "None of these" }).click();
-  await sheet(page).getByRole("button", { name: "Find recommendations for me", exact: true }).click();
+  await sheet(page).getByRole("button", { name: "Continue", exact: true }).click();
   await expect(on(page, "restrictions")).toBeVisible();
   await page.waitForTimeout(900);
   await expect(on(page, "restrictions")).toBeVisible();
@@ -198,9 +198,13 @@ test("safety: a product that doesn't suit is left out, and the reason is given",
 
   const results = sheet(page);
   await expect(results.getByText("Check with your doctor or pharmacist first")).toBeVisible();
-  await expect(results.getByRole("heading", { name: "Left out for you" })).toBeVisible();
-  await expect(results.getByText("One of its ingredients comes from pork, which you avoid.")).toBeVisible();
-  await expect(results.getByRole("heading", { name: "ArthroXtra Tablets" })).toBeVisible();
+  await expect(results.getByText("Nothing here suits you yet.")).toBeVisible();
+  await expect(results.getByText("ArthroXtra Tablets was left out.")).toBeVisible();
+  await expect(results.getByText("We haven't confirmed whether one of its ingredients comes from pork, which you avoid.")).toBeVisible();
+  // The message says it needs checking, and never what the customer takes or avoids.
+  await results.getByRole("button", { name: "See the message first" }).click();
+  await expect(results.getByText(/check this with a pharmacist or doctor before I order/)).toBeVisible();
+  await expect(results.getByText(/Takes blood pressure|avoids pork/i)).toHaveCount(0);
 });
 
 test("pregnancy: clinic first, and nothing is offered for sale", async ({ page }) => {

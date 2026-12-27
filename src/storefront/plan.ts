@@ -1,4 +1,4 @@
-import { GOALS_BY_ID, QUESTIONS, QUESTIONS_BY_ID, pruneAnswers, unmetNote, type Answers, type EngineResult, type GoalId, type Product } from "@/engine";
+import { GOALS_BY_ID, QUESTIONS, QUESTIONS_BY_ID, pruneAnswers, type Answers, type EngineResult, type GoalId, type Product, type UnmetGoal } from "@/engine";
 import type { PricedSuggestions, Suggestion } from "./suggestions";
 
 /**
@@ -33,6 +33,8 @@ export interface GoalBlock {
   /** Good matches kept for later. */
   later: Suggestion[];
   leftOut: LeftOut[];
+  /** Why there's no product, in the engine's words. Only when the status is "unmet". */
+  unmet: UnmetGoal | null;
 }
 
 export interface PlanView {
@@ -55,11 +57,6 @@ export interface PlanView {
 
 export const goalLabel = (g: GoalId) => GOALS_BY_ID[g]?.label ?? g;
 
-/** The engine's own words for a goal with nothing suitable, matched exactly. */
-function isUnmetNote(note: string, goal: GoalId): boolean {
-  return note === unmetNote(goal, true) || note === unmetNote(goal, false);
-}
-
 export function planView(result: EngineResult, priced: PricedSuggestions): PlanView {
   const goals = result.profile.goals;
   const placedPick = new Set<string>();
@@ -78,15 +75,16 @@ export function planView(result: EngineResult, priced: PricedSuggestions): PlanV
     const leftOut = result.excluded.filter((e) => e.product.goals.includes(goal) && !placedOut.has(e.product.id));
     leftOut.forEach((e) => placedOut.add(e.product.id));
 
-    const noteAt = notes.findIndex((n) => isUnmetNote(n, goal));
-    const engineUnmet = noteAt >= 0;
-    if (engineUnmet) notes.splice(noteAt, 1);
+    const engineUnmet = result.unmet.find((u) => u.goal === goal) ?? null;
+    // Answered inside the goal, so it isn't repeated at the top.
+    const noteAt = engineUnmet ? notes.indexOf(engineUnmet.note) : -1;
+    if (noteAt >= 0) notes.splice(noteAt, 1);
 
     // The engine leaves a goal without a product for one of two reasons: nothing suits (and it
     // says so in a note), or the plan was trimmed to the size the customer asked for.
     const status: GoalStatus = picks.length ? "picked" : coveredBy ? "covered" : engineUnmet ? "unmet" : "waiting";
 
-    return { goal, rank, label: goalLabel(goal), status, picks, coveredBy, later, leftOut };
+    return { goal, rank, label: goalLabel(goal), status, picks, coveredBy, later, leftOut, unmet: status === "unmet" ? engineUnmet : null };
   });
 
   return {
@@ -100,6 +98,15 @@ export function planView(result: EngineResult, priced: PricedSuggestions): PlanV
     waiting: blocks.filter((b) => b.status === "waiting").map((b) => b.goal),
   };
 }
+
+/** The heading for a goal with no product. */
+export const UNMET_TITLE: Record<UnmetGoal["why"], string> = {
+  doctor: "Check this one with a doctor or pharmacist first.",
+  "not-needed": "You may not need a product for this.",
+  safety: "Nothing here suits you yet.",
+  combination: "Best not combined with the rest of your plan.",
+  "no-match": "We don't have a good match for this.",
+};
 
 /** Scales read on their own only with their subject. Others are left out rather than guessed. */
 const SCALE_SAID: Record<string, string> = { energy_level: "Energy", stress_level: "Stress" };

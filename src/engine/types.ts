@@ -133,6 +133,13 @@ export interface Profile {
   signalGoal: Partial<Record<SignalId, GoalId>>;
   conditions: string[];
   medications: string[];
+  /**
+   * Conditions the safety rules assume, to be careful, that the customer didn't actually say they have
+   * (borderline sugar is handled like diabetes). Never shown to anyone as a fact about them.
+   */
+  treatAs: string[];
+  /** Goals where an answer describes a diagnosis or symptom to have checked first. */
+  doctorFirst: GoalId[];
   restrictions: string[];
   planSize: PlanSize;
   experience: "current_bf" | "current_other" | "past" | "never" | null;
@@ -181,7 +188,7 @@ export interface ProductTraits {
   soy?: boolean;
   stimulant?: boolean;
   lowersBloodSugar?: boolean;
-  /** strong = leave out with blood thinners; mild = caution only. */
+  /** May affect bleeding. Both are left out with blood thinners; "mild" marks a precaution still to confirm. */
   clotting?: "strong" | "mild";
   mayLowerBp?: boolean;
   immuneActive?: boolean;
@@ -190,8 +197,14 @@ export interface ProductTraits {
   premium?: boolean;
   /** Manufacturer says not for pregnancy / breastfeeding. */
   notInPregnancy?: boolean;
-  /** Known to interact with antidepressants / sleeping pills (e.g. ginkgo). */
+  /** Ginkgo: known to interact with antidepressants, sleeping pills, some ARVs and epilepsy medicine. */
   moodMedInteraction?: boolean;
+  /** Calcium, magnesium, zinc: can stop ARVs, thyroid medicine and some antibiotics from being absorbed. */
+  bindsMedicines?: boolean;
+  /** Liver injury has been reported with an ingredient (reishi powder). */
+  liverCaution?: boolean;
+  /** The capsule shell is confirmed free of pork and other animal gelatin. Set only from the pack or a halal certificate. */
+  shellConfirmed?: boolean;
 }
 
 export interface Product {
@@ -214,6 +227,11 @@ export interface Product {
   note?: string;
   traits: ProductTraits;
   audience?: { sex?: Exclude<Sex, "undisclosed">; minAge?: number };
+  /**
+   * Never picked by the engine; the distributor can still sell it. Used when the only reason to
+   * suggest it would be a diagnosis or symptom that needs a clinician, or its ingredients are in doubt.
+   */
+  assistedOnly?: boolean;
   /** Products in the same group do the same job. Never recommend two from one group. */
   group?: string;
   /** Rough days one pack lasts at the usual label dose. Used for reorder timing. Verify against pack. */
@@ -246,6 +264,25 @@ export interface Habit {
 
 export type PlanStatus = "ready" | "review" | "clinic-first";
 
+/** Why a goal has no product. */
+export type UnmetWhy =
+  /** What they told us needs a clinician, not a supplement. */
+  | "doctor"
+  /** Their answers don't point to a need. */
+  | "not-needed"
+  /** Something matched, but a safety rule left it out. */
+  | "safety"
+  /** Something matched, but shouldn't be combined with a product already in the plan. */
+  | "combination"
+  /** Nothing in the range is a good match. */
+  | "no-match";
+
+export interface UnmetGoal {
+  goal: GoalId;
+  why: UnmetWhy;
+  note: string;
+}
+
 export interface EngineResult {
   profile: Profile;
   status: PlanStatus;
@@ -255,6 +292,8 @@ export interface EngineResult {
   habits: Habit[];
   seeDoctor: string[];
   planNotes: string[];
+  /** Goals with no product, and the real reason. Each note is also in planNotes. */
+  unmet: UnmetGoal[];
   /** Plain-language summary of what we heard. */
   heard: string[];
   ref: string;

@@ -60,6 +60,9 @@ export function redFlags(p: Profile, answers: { loose?: string | null; reflux?: 
   if (answers.heartBp && !p.conditions.includes("bp") && !p.medications.includes("bp_meds"))
     out.push("Get your blood pressure checked. Most pharmacies can do it in a few minutes.");
   if (answers.fatty) out.push("Keep up with any follow-up tests your doctor asked for.");
+  if (p.doctorFirst.includes("joints")) out.push("With arthritis, ask your doctor or a pharmacist before adding a joint supplement.");
+  if ((s.performance ?? 0) > 0)
+    out.push("Trouble in the bedroom can be an early sign of a heart or blood sugar problem. It's worth a check-up.");
   if (answers.energyLevel === 1)
     out.push("Constant tiredness can have simple causes like low iron or a thyroid problem. A basic blood test can rule these out.");
   if ((s.intimate ?? 0) > 0)
