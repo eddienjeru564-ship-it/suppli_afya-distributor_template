@@ -129,7 +129,9 @@ export interface Profile {
   pregnancy: PregnancyStatus;
   goals: GoalId[]; // ranked, most important first
   signals: Partial<Record<SignalId, number>>; // 0..1 intensity
-  /** Which goal a signal came from (for weighting). Lifestyle signals have none. */
+  /** Every goal that raised a signal. Two goals can share a need, like bones. */
+  signalGoals: Partial<Record<SignalId, GoalId[]>>;
+  /** The highest-ranked goal a signal came from. Lifestyle signals have none. */
   signalGoal: Partial<Record<SignalId, GoalId>>;
   conditions: string[];
   medications: string[];
@@ -194,6 +196,7 @@ export interface ProductTraits {
   immuneActive?: boolean;
   sexualHealth?: boolean;
   topical?: boolean;
+  /** Costs far more than similar products. One that costs less and fits about as well goes first. */
   premium?: boolean;
   /** Manufacturer says not for pregnancy / breastfeeding. */
   notInPregnancy?: boolean;
@@ -229,7 +232,8 @@ export interface Product {
   audience?: { sex?: Exclude<Sex, "undisclosed">; minAge?: number };
   /**
    * Never picked by the engine; the distributor can still sell it. Used when the only reason to
-   * suggest it would be a diagnosis or symptom that needs a clinician, or its ingredients are in doubt.
+   * suggest it would be a diagnosis or symptom that needs a clinician, its ingredients are in doubt, or
+   * it costs so much that it deserves a conversation first.
    */
   assistedOnly?: boolean;
   /** Products in the same group do the same job. Never recommend two from one group. */

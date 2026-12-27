@@ -64,7 +64,8 @@ export const CATALOGUE: Product[] = [
       immunity_frequent: "Reishi spores are a common choice for people who want to get sick less often.",
     },
     expectation: "Give it eight to twelve weeks. Reishi is a steady, long-term support rather than a quick fix.",
-    traits: { immuneActive: true, clotting: "mild", liverCaution: true },
+    // Among the dearest in the range, so a similar product that costs less goes first.
+    traits: { immuneActive: true, clotting: "mild", liverCaution: true, premium: true },
     group: "immune-mushroom",
     supplyDays: 30,
     pack: "30 capsules",
@@ -488,6 +489,7 @@ export const CATALOGUE: Product[] = [
     expectation: "Research on NMN in people is still early. It's a long-term support, and one of the pricier options.",
     traits: { premium: true },
     group: "nmn",
+    assistedOnly: true,
     supplyDays: 30,
     verified: false,
   },

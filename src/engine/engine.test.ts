@@ -10,6 +10,8 @@ import {
   visibleOptions,
   visibleQuestions,
   whatsappLink,
+  leadPayload,
+  readBarePlan,
   whatsappMessage,
   type Answers,
 } from "./index";
@@ -297,7 +299,10 @@ describe("only what fits", () => {
   it("suggests nothing when the answers don't point to a need", () => {
     const none: Answers[] = [
       { goals: ["energy"], energy_level: 5, energy_dips: ["none"] },
+      { goals: ["energy"], energy_level: 3, energy_dips: ["none"] },
       { goals: ["immunity"], sick_often: "rarely", recovery: "quick" },
+      // Two or three colds a year, over in about a week, is normal.
+      { goals: ["immunity"], sick_often: "sometimes", recovery: "week" },
       { goals: ["digestion"], gut_issues: ["none"], veg: "plenty" },
       { goals: ["heart"], heart_concerns: ["general"] },
       { goals: ["focus"], focus_issues: ["general"] },
@@ -343,6 +348,39 @@ describe("only what fits", () => {
     expect(asked.core[0].product.group).toBe("calcium");
   });
 
+  it("puts the product that costs less first when both fit about as well", () => {
+    expect(ids(two({ goals: ["immunity"], sick_often: "rarely", recovery: "slow", plan_size: "complete" }))[0]).toBe("refined-yunzhi");
+    expect(ids(two({ goals: ["skin_ageing"], skin_concerns: ["lines"], plan_size: "complete" }))[0]).toBe("youth-ever");
+  });
+
+  it("sends a family history of heart trouble for a check, not to a product", () => {
+    const r = two({ goals: ["heart"], heart_concerns: ["family"] });
+    expect(all(r)).toEqual([]);
+    expect(r.unmet[0].why).toBe("doctor");
+    expect(r.seeDoctor.join(" ")).toMatch(/blood pressure and cholesterol/);
+  });
+
+  it("answers a weight goal with something for the cravings behind it", () => {
+    const r = two({ goals: ["weight"], weight_goal: "some", weight_struggles: ["cravings"] });
+    expect(ids(r)).toEqual(["gymeffect"]);
+    expect(r.core[0].reasons[0]).toMatch(/cravings/);
+  });
+
+  it("doesn't lose a match because of the order goals were picked in", () => {
+    const skinFocus = { skin_concerns: ["dull"], focus_issues: ["memory"] };
+    for (const goals of [["skin_ageing", "focus"], ["focus", "skin_ageing"]]) expect(two({ goals, ...skinFocus }).unmet).toEqual([]);
+    // Arthritis sends joints to a doctor; bones, picked under women's health, still gets its answer.
+    const r = two({ goals: ["joints", "womens_health"], joint_issues: ["arthritis", "bones"], joint_duration: "years", bone_risk: "yes", women_concerns: ["bones"] });
+    expect(r.unmet.map((u) => u.goal)).toEqual(["joints"]);
+    expect(r.core[0].covers).toEqual(["womens_health"]);
+  });
+
+  it("never offers an extra for a goal it has just said has no good match", () => {
+    const r = two({ goals: ["energy"], energy_level: 5, energy_dips: ["after_meals"], plan_size: "complete" });
+    expect(r.unmet[0].goal).toBe("energy");
+    expect(all(r)).toEqual([]);
+  });
+
   it("never pairs ginkgo with danshen", () => {
     const r = two({ goals: ["focus", "heart"], focus_issues: ["memory"], heart_concerns: ["circulation"], plan_size: "complete" });
     expect(all(r)).toContain("cerebrain");
@@ -352,7 +390,7 @@ describe("only what fits", () => {
 
   it("never picks a product that only the distributor should discuss", () => {
     const only = CATALOGUE.filter((x) => x.assistedOnly).map((x) => x.id);
-    expect(only.sort()).toEqual(["detoxilive", "ez-xlim", "glugogone", "novel-depile", "prostatrelax", "relivin-tea"]);
+    expect(only.sort()).toEqual(["detoxilive", "ez-xlim", "glugogone", "nmn-duo", "novel-depile", "prostatrelax", "relivin-tea"]);
   });
 });
 
@@ -412,6 +450,23 @@ describe("handoff", () => {
       for (const o of QUESTIONS.find((x) => x.id === q)!.options!) expect(whatsappMessage(recommend({ ...base, ...goals, [q]: [o.id] }), ctx), o.id).not.toMatch(HEALTH);
     for (const pregnancy of ["pregnant", "trying", "breastfeeding"]) expect(whatsappMessage(recommend({ ...base, ...goals, pregnancy }), ctx)).not.toMatch(HEALTH);
     expect(whatsappMessage(recommend({ ...base, ...goals, medications: ["arvs"] }), ctx)).toMatch(/check this with a pharmacist or doctor/);
+  });
+
+  it("strips every health answer unless the customer agrees to share them", () => {
+    const answers: Answers = { ...base, goals: ["heart", "skin_ageing"], heart_concerns: ["bp", "cholesterol"], skin_concerns: ["dull"], medications: ["arvs", "thinners"], conditions: ["diabetes"], restrictions: ["shellfish"] };
+    const r = recommend(answers);
+    const sent = leadPayload(r, answers, false);
+    expect(Object.keys(sent.answers).sort()).toEqual(["age", "experience", "first_name", "goals", "plan_size", "sex"]);
+    expect(JSON.stringify(sent)).not.toMatch(/arv|thinner|diabet|bp|cholesterol|shellfish|pregnan/i);
+    expect(readBarePlan(sent.plan)).toEqual({ status: "review", core: r.core.map((c) => c.product.id), addons: r.addons.map((c) => c.product.id) });
+    expect(leadPayload(r, answers, true)).toEqual({ answers, shareHealth: true });
+  });
+
+  it("only accepts a plan the engine could have made", () => {
+    const ok = { status: "ready", core: ["probio3"], addons: [] };
+    expect(readBarePlan(ok)).toEqual(ok);
+    for (const bad of [null, "x", {}, { ...ok, status: "fine" }, { ...ok, core: ["ez-xlim"] }, { ...ok, core: ["nope"] }, { ...ok, core: ["constructor"] }, { ...ok, core: "probio3" }, { ...ok, core: Array(5).fill("probio3") }, { ...ok, status: "clinic-first" }])
+      expect(readBarePlan(bad), JSON.stringify(bad)).toBeNull();
   });
 
   it("gives the distributor flags and an opener", () => {

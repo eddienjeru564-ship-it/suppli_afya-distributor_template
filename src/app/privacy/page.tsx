@@ -31,8 +31,9 @@ export default function PrivacyPage() {
           <h2 className="font-display text-[1.5rem] text-ink">Recommendations</h2>
           <p className="mt-2">
             Your answers are used in your browser to suggest products, and are kept there only until you close the tab. They
-            are shared with the distributor only if you choose to send them, by tapping the WhatsApp button at the end. If the
-            distributor uses a Suppli Afya workspace, sending also saves your answers and suggestions there, so they can help you.
+            aren&apos;t shared unless you choose to send your plan, by tapping the WhatsApp button at the end. If the
+            distributor uses a Suppli Afya workspace, sending also saves your name, age, sex, goals and suggestions there, so they can help
+            you. Your health answers, such as conditions, medicines and allergies, are shared only if you tick the box to share them.
           </p>
         </section>
         <section>

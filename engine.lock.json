@@ -1,23 +1,23 @@
 {
   "upstream": "github.com/eddienjeru564-ship-it/suppli_afya",
   "path": "src/engine",
-  "commit": "71a902e7166da785c3db3d11317eae5796d1fff9",
+  "commit": "8372ef15edb13425b143454cceb022f9d520b26c",
   "syncedAt": "2026-12-27",
   "note": "Exact copy of the Suppli Afya engine. Do not edit here; change it upstream and run npm run engine:sync.",
   "files": {
-    "advice.ts": "eb8685dcd377527c2e33c75cdd04c46ff90f0d4940bfd6a428ffb17c438e57af",
+    "advice.ts": "3e293cddd7c50a1baddc681d7a0fbbc05143714e2ae89385fb1f71461926f39c",
     "answers.ts": "7b37f70f3530bf575d597173fb0a32840d8431fcdbeae1dd606fc523d29583e8",
-    "catalogue.ts": "a5aa1cbcf2512f0bbf12a74ee7e0e506d28b5880f724a718180a45eef6e57e97",
-    "engine.test.ts": "ffc1f575024b3ec2dc7f681b9b4098d3172356429642d558e7748ae8ea49e89b",
+    "catalogue.ts": "b5374a20241f53888b93bba9746d2f723f9a3bbdcc88afad1ae86b8e8ed93c67",
+    "engine.test.ts": "a1bf745ba88457b622784e2769be3e7807e66a99e8ea63419d4430f236461f7a",
     "flow.ts": "696574fe89ad422249c97ae43d8d29a794d1b86c36fde7ac4c22abb4db6c5c71",
     "goals.ts": "9360991a81616f7f15d87fd75fa7a4ba97a633a18334477f412c7da78a335824",
-    "handoff.ts": "c88a36b4360e941cabe3eb274b617c5583ecc47c6c82785a3864395661056e7e",
-    "index.ts": "7d4717099e64f5b33973561a47c7075c5adb977ca59525ed1f4855bd20a80596",
-    "profile.ts": "c02a38a661826582ead955bb5adcb65fa798102216977e1844a56f824a4ad007",
+    "handoff.ts": "1f437a1194537785db5257947d5b307be732dafe812828b8911af73a366f12c9",
+    "index.ts": "9ee819dc2c1bb34a9bf87f70f7b791a6d78e2ed6cd834b0614cb05f4d2b15983",
+    "profile.ts": "a73bd859923357c34d98d9009ab49d5b329f9b9e8474fb45d36afff4c34d9626",
     "quality.test.ts": "fb49aabe5f7add8fac1c52f83e9dbe006c8ccc07bd32c59297a6cc6d1a7a5ad9",
     "questions.ts": "3855cac4b4718a489023ed7fc635d59b2916d1c587acc453ec0e1817618a8279",
-    "recommend.ts": "2d291aeec5676497da9de7eb38679a30a4751d4690be59344efa545b13753672",
+    "recommend.ts": "57922ddd90144dba3fcf1fcc4351025f6e2472a3ab4be132339b58c76c4a444e",
     "safety.ts": "1c03d7d2c3fa5fd5b3aa48956fe19d7bc83f3bc397912842efd4784a7bdbb713",
-    "types.ts": "38d2101ca5a9ed32b4d43458cfc427bee0c9667cd570f5432695757d610bd8c3"
+    "types.ts": "48832e320c7e7f4130324307c85fc51f9d8901b68bb0985b5c7250f67c976bf7"
   }
 }

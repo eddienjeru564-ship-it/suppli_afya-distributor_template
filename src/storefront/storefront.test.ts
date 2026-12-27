@@ -28,7 +28,7 @@ import {
 import photos from "./product-photos.json";
 import { checkNotes, listings, matchesQuery, oneLiner, packOf, shortName, supplyLabel, supplyShort } from "./products";
 import { nextShown, partProgress, previousShown, resumeAt, sectionLead } from "./progress";
-import { answeredCount, perDay, planView, UNMET_TITLE, youSaid } from "./plan";
+import { answeredCount, perDay, perMonth, planView, UNMET_TITLE, youSaid } from "./plan";
 import { priceSuggestions } from "./suggestions";
 import type { Storefront } from "./types";
 import { contrast, validateStorefront } from "./validate";
@@ -540,5 +540,10 @@ describe("results, goal by goal", () => {
     expect(perDay(3200, 21)).toBe(150);
     expect(perDay(4100, 14)).toBe(290);
     expect(perDay(5000, 0)).toBeNull();
+    // MicrO2 Cycle: KES 5,800 looks modest, but a pack lasts 11 days.
+    expect(perMonth([{ price: 5800, supplyDays: 11 }])).toBe(15800);
+    expect(perMonth([{ price: 3900, supplyDays: 20 }, { price: 4300, supplyDays: 30 }])).toBe(10200);
+    expect(perMonth([])).toBeNull();
+    expect(perMonth([{ price: 100, supplyDays: 0 }])).toBeNull();
   });
 });

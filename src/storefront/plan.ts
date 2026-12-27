@@ -144,6 +144,15 @@ export function answeredCount(answers: Answers): number {
   return Object.keys(pruneAnswers(answers)).filter((id) => QUESTIONS_BY_ID[id] && QUESTIONS_BY_ID[id].kind !== "section").length;
 }
 
+/**
+ * What a plan costs for a month of daily use, to the nearest 100. Packs last anywhere from a week to
+ * six weeks, so the price of one pack each can hide what keeping it up really costs.
+ */
+export function perMonth(items: { price: number; supplyDays: number }[]): number | null {
+  if (!items.length || items.some((x) => !(x.supplyDays > 0))) return null;
+  return Math.round(items.reduce((sum, x) => sum + (x.price / x.supplyDays) * 30, 0) / 100) * 100;
+}
+
 /** Roughly what a pack costs per day at the usual dose, to the nearest 10. Null when the pack's length isn't known. */
 export function perDay(price: number, supplyDays: number): number | null {
   if (!supplyDays || supplyDays < 5) return null;

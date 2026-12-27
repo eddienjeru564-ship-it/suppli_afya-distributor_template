@@ -45,6 +45,9 @@ export const SIGNAL_REASON: Record<SignalId, string> = {
   active: "You're active most weeks.",
 };
 
+/** "Cold hands or feet, or numbness", rather than a general interest in the heart. */
+const MIN_CIRCULATION = 0.5;
+
 /** Things that should be checked by a doctor, whatever else happens. */
 export function redFlags(p: Profile, answers: { loose?: string | null; reflux?: string | null; energyLevel?: number | null; sugarStatus?: string | null; heartBp?: boolean; fatty?: boolean }): string[] {
   const out: string[] = [];
@@ -60,6 +63,9 @@ export function redFlags(p: Profile, answers: { loose?: string | null; reflux?: 
   if (answers.heartBp && !p.conditions.includes("bp") && !p.medications.includes("bp_meds"))
     out.push("Get your blood pressure checked. Most pharmacies can do it in a few minutes.");
   if (answers.fatty) out.push("Keep up with any follow-up tests your doctor asked for.");
+  if (p.doctorFirst.includes("heart") && !p.conditions.includes("bp") && !answers.heartBp)
+    out.push("Ask a clinic or pharmacy to check your blood pressure and cholesterol. It tells you where you stand.");
+  if ((s.circulation ?? 0) > MIN_CIRCULATION) out.push("Numbness that keeps coming back should be checked by a doctor. It can have simple causes.");
   if (p.doctorFirst.includes("joints")) out.push("With arthritis, ask your doctor or a pharmacist before adding a joint supplement.");
   if ((s.performance ?? 0) > 0)
     out.push("Trouble in the bedroom can be an early sign of a heart or blood sugar problem. It's worth a check-up.");

@@ -14,6 +14,7 @@ import type { Answers, GoalId, PlanSize, PregnancyStatus, Profile, Sex, SignalId
 export function deriveProfile(a: Answers): Profile {
   const signals: Partial<Record<SignalId, number>> = {};
   const signalGoal: Partial<Record<SignalId, GoalId>> = {};
+  const signalGoals: Partial<Record<SignalId, GoalId[]>> = {};
 
   const goals = list(a, "goals").filter((g): g is GoalId => g in GOALS_BY_ID);
   const rank = (g: GoalId) => goals.indexOf(g);
@@ -36,6 +37,8 @@ export function deriveProfile(a: Answers): Profile {
     const v = Math.max(0, Math.min(1, value));
     if ((signals[s] ?? 0) < v) signals[s] = v;
     if (goal) {
+      const all = (signalGoals[s] ??= []);
+      if (!all.includes(goal)) all.push(goal);
       const existing = signalGoal[s];
       if (existing === undefined || rank(goal) < rank(existing)) signalGoal[s] = goal;
     }
@@ -47,8 +50,9 @@ export function deriveProfile(a: Answers): Profile {
   // ---- energy
   if (goals.includes("energy")) {
     const level = num(a, "energy_level") ?? 3;
-    const byLevel: Record<number, number> = { 1: 1, 2: 0.85, 3: 0.6, 4: 0.35, 5: 0.2 };
-    add("energy_low", byLevel[level] ?? 0.6, "energy");
+    const byLevel: Record<number, number> = { 1: 1, 2: 0.85, 3: 0.5, 4: 0.35, 5: 0.2 };
+    // Middling energy only counts as a need when it also dips.
+    add("energy_low", byLevel[level] ?? 0.5, "energy");
     if (has(a, "energy_dips", "morning")) add("energy_morning", 0.75, "energy");
     if (has(a, "energy_dips", "afternoon")) add("energy_low", (signals.energy_low ?? 0) + 0.1, "energy");
     if (has(a, "energy_dips", "after_meals")) {
@@ -60,9 +64,10 @@ export function deriveProfile(a: Answers): Profile {
 
   // ---- immunity
   if (goals.includes("immunity")) {
-    const freq = { often: 1, sometimes: 0.65, rarely: 0.3 }[one(a, "sick_often") ?? ""] ?? 0.5;
+    // Two or three colds a year, and about a week to get over one, are normal for adults.
+    const freq = { often: 1, sometimes: 0.5, rarely: 0.3 }[one(a, "sick_often") ?? ""] ?? 0.5;
     add("immunity_frequent", freq, "immunity");
-    const rec = { slow: 0.9, week: 0.6, quick: 0.25 }[one(a, "recovery") ?? ""] ?? 0.4;
+    const rec = { slow: 0.9, week: 0.4, quick: 0.25 }[one(a, "recovery") ?? ""] ?? 0.4;
     add("slow_recovery", rec, "immunity");
   }
 
@@ -120,6 +125,7 @@ export function deriveProfile(a: Answers): Profile {
       seeSomeone("heart");
       said.push("bp");
     }
+    if (has(a, "heart_concerns", "family")) seeSomeone("heart");
     if (has(a, "heart_concerns", "cholesterol")) {
       seeSomeone("heart");
       treatAs.push("other");
@@ -263,6 +269,7 @@ export function deriveProfile(a: Answers): Profile {
     goals,
     signals,
     signalGoal,
+    signalGoals,
     conditions,
     medications,
     treatAs: [...new Set(treatAs)].filter((c) => !conditions.includes(c)),

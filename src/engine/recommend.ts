@@ -26,6 +26,10 @@ const LIFESTYLE_WEIGHT = 0.4;
 const MIN_NEED = 0.5;
 /** How well a product must match something the customer said. Weaker links don't earn a suggestion. */
 const MIN_AFFINITY = 0.6;
+/** From here a product can answer a goal it isn't listed under: GymEffect for the cravings behind a weight goal. */
+const STRONG_AFFINITY = 0.8;
+/** A much dearer product has to fit clearly better before it goes first. */
+const PREMIUM_WEIGHT = 0.75;
 /** Minimum match before a product can be the pick for a goal. */
 const GOAL_THRESHOLD = 0.15;
 /** Minimum overall match for an add-on. */
@@ -38,33 +42,35 @@ interface Scored {
   cautions: string[];
 }
 
+/** The goals a signal can support: every goal that raised it, less those to be checked by a doctor first. */
+const openGoals = (p: Profile, s: SignalId) => (p.signalGoals[s] ?? []).filter((g) => !p.doctorFirst.includes(g));
+
 function signalWeight(p: Profile, s: SignalId) {
-  const g = p.signalGoal[s];
-  if (!g) return LIFESTYLE_WEIGHT;
-  return RANK_WEIGHT[p.goals.indexOf(g)] ?? 0.5;
+  const goals = openGoals(p, s);
+  if (goals.length === 0) return LIFESTYLE_WEIGHT;
+  return Math.max(...goals.map((g) => RANK_WEIGHT[p.goals.indexOf(g)] ?? 0.5));
 }
 
 function scoreProduct(product: Product, p: Profile): Omit<Scored, "cautions"> {
   const contributions: Scored["contributions"] = [];
   for (const [s, affinity] of Object.entries(product.supports) as [SignalId, number][]) {
     const strength = p.signals[s] ?? 0;
-    // "Lose a little" is a real wish, so weight counts from any level.
-    if (strength <= MIN_NEED && !(s === "weight" && strength > 0)) continue;
-    const goal = p.signalGoal[s];
+    if (strength <= MIN_NEED) continue;
     // A diagnosis or a symptom to have checked never raises a product.
-    if (goal && p.doctorFirst.includes(goal)) continue;
-    contributions.push({ signal: s, value: strength * affinity * signalWeight(p, s) });
+    if (p.signalGoals[s]?.length && openGoals(p, s).length === 0) continue;
+    // Part of every contribution, so it counts when goals are matched as well as in the total.
+    const dear = product.traits.premium ? PREMIUM_WEIGHT : 1;
+    contributions.push({ signal: s, value: strength * affinity * signalWeight(p, s) * dear });
   }
   contributions.sort((a, b) => b.value - a.value);
   let score = contributions.reduce((sum, c) => sum + c.value, 0);
-  if (product.traits.premium && p.planSize !== "complete") score *= 0.75;
   // Prefer unsweetened options for people watching sugar.
   if (product.traits.mayContainSugar && watchingSugar(p)) score *= 0.8;
   return { product, score, contributions };
 }
 
 function goalScore(s: Scored, goal: GoalId, p: Profile) {
-  return s.contributions.filter((c) => p.signalGoal[c.signal] === goal).reduce((sum, c) => sum + c.value, 0);
+  return s.contributions.filter((c) => openGoals(p, c.signal).includes(goal)).reduce((sum, c) => sum + c.value, 0);
 }
 
 function audienceFits(product: Product, p: Profile) {
@@ -75,10 +81,59 @@ function audienceFits(product: Product, p: Profile) {
   return true;
 }
 
-/** Whether a product is made for something this customer told us, optionally for one goal. */
-function matches(s: Scored, p: Profile, goal?: GoalId) {
-  return s.contributions.some((c) => (!goal || p.signalGoal[c.signal] === goal) && (s.product.supports[c.signal] ?? 0) >= MIN_AFFINITY);
+/**
+ * Whether a product is made for something this customer told us. Goals we've just said have no good
+ * product don't count, so an extra never contradicts that.
+ */
+function matches(s: Scored, p: Profile, unmet: UnmetGoal[]) {
+  const closed = unmet.map((u) => u.goal);
+  return s.contributions.some((c) => {
+    if ((s.product.supports[c.signal] ?? 0) < MIN_AFFINITY) return false;
+    const goals = openGoals(p, c.signal);
+    return goals.length === 0 || goals.some((g) => !closed.includes(g));
+  });
 }
+
+/** Whether a product can answer a goal, given the signals that goal raised. */
+function answersGoal(product: Product, goal: GoalId, signals: SignalId[]) {
+  const bar = product.goals.includes(goal) ? MIN_AFFINITY : STRONG_AFFINITY;
+  return signals.some((s) => (product.supports[s] ?? 0) >= bar);
+}
+
+interface GoalOptions {
+  goal: GoalId;
+  options: { s: Scored; value: number }[];
+}
+
+/**
+ * Picks the products for the plan, trying every combination rather than filling goals one by one, so
+ * the order someone taps their goals in never costs them a match. In order of importance: their main
+ * goal has a product, as many goals as possible do, and each is the best fit.
+ */
+function assemble(goals: GoalOptions[], limit: number): (Scored | null)[] {
+  let best: { rank: number[]; picks: (Scored | null)[] } | null = null;
+  const visit = (i: number, picks: (Scored | null)[], value: number) => {
+    if (i === goals.length) {
+      const chosen = new Set(picks.filter(Boolean));
+      const rank = [picks[0] ? 1 : 0, picks.filter(Boolean).length, value, -chosen.size];
+      const at = best ? rank.findIndex((x, k) => Math.abs(x - best!.rank[k]) > 1e-9) : 0;
+      if (!best || (at >= 0 && rank[at] > best.rank[at])) best = { rank, picks };
+      return;
+    }
+    const chosen = [...new Set(picks.filter((x): x is Scored => x !== null))];
+    for (const o of goals[i].options) {
+      const again = chosen.includes(o.s);
+      if (!again && (chosen.length >= limit || chosen.some((x) => conflict(x.product, o.s.product)))) continue;
+      visit(i + 1, [...picks, o.s], value + o.value);
+    }
+    visit(i + 1, [...picks, null], value);
+  };
+  visit(0, [], 0);
+  return best!.picks;
+}
+
+/** Same job, or an effect that shouldn't be doubled up. */
+const conflict = (a: Product, b: Product) => (Boolean(a.group) && a.group === b.group) || clashes(a, b);
 
 /** Signals that describe opposite situations; only the stronger one may explain a pick. */
 const OPPOSITES: [SignalId, SignalId][] = [["joints_mild", "joints_longterm"]];
@@ -104,10 +159,9 @@ function reasonsFor(s: Scored): string[] {
 /** The real reason a goal has no product. */
 function whyUnmet(goal: GoalId, p: Profile, excluded: Product[]): UnmetWhy {
   if (p.doctorFirst.includes(goal)) return "doctor";
-  const needs = (Object.keys(p.signals) as SignalId[]).filter((s) => p.signalGoal[s] === goal && (p.signals[s] ?? 0) > MIN_NEED);
+  const needs = (Object.keys(p.signals) as SignalId[]).filter((s) => p.signalGoals[s]?.includes(goal) && (p.signals[s] ?? 0) > MIN_NEED);
   if (needs.length === 0) return "not-needed";
-  const fits = (x: Product) => x.goals.includes(goal) && needs.some((s) => (x.supports[s] ?? 0) >= MIN_AFFINITY);
-  return excluded.some(fits) ? "safety" : "no-match";
+  return excluded.some((x) => answersGoal(x, goal, needs)) ? "safety" : "no-match";
 }
 
 /**
@@ -176,11 +230,9 @@ export function recommend(rawAnswers: Answers, opts: { salt?: string } = {}): En
   const core: Recommendation[] = [];
   const addons: Recommendation[] = [];
   const planNotes = [...plan.notes];
-  const usedGroups = new Set<string>();
   const unmet: UnmetGoal[] = [];
 
   const take = (s: Scored, role: Recommendation["role"], covers: GoalId[]) => {
-    if (s.product.group) usedGroups.add(s.product.group);
     const rec: Recommendation = {
       product: s.product,
       score: Math.round(s.score * 100) / 100,
@@ -191,45 +243,39 @@ export function recommend(rawAnswers: Answers, opts: { salt?: string } = {}): En
     };
     (role === "core" ? core : addons).push(rec);
   };
-  /** Same job as something in the plan, or an effect that shouldn't be doubled up. */
-  const combines = (s: Scored) =>
-    !(s.product.group && usedGroups.has(s.product.group)) && ![...core, ...addons].some((r) => clashes(r.product, s.product));
+  const combines = (s: Scored) => ![...core, ...addons].some((r) => conflict(r.product, s.product));
   const picked = (id: string) => core.some((r) => r.product.id === id) || addons.some((r) => r.product.id === id);
 
   if (plan.status !== "clinic-first") {
-    // One headline product per goal, in the order the person ranked them.
-    for (const goal of profile.goals) {
-      const options = scored
-        .filter((s) => s.product.goals.includes(goal) && matches(s, profile, goal))
+    // One headline product per goal.
+    const coreLimit = { one: 1, focused: 3, complete: 4 }[profile.planSize];
+    const byGoal: GoalOptions[] = profile.goals.map((goal) => ({
+      goal,
+      options: scored
         .map((s) => ({ s, g: goalScore(s, goal, profile) }))
-        .filter((x) => x.g > GOAL_THRESHOLD)
-        .sort((a, b) => b.g + 0.35 * (b.s.score - b.g) - (a.g + 0.35 * (a.s.score - a.g)));
-
-      if (options.length === 0) {
+        .filter(({ s, g }) => g > GOAL_THRESHOLD && answersGoal(s.product, goal, s.contributions.map((c) => c.signal).filter((x) => openGoals(profile, x).includes(goal))))
+        .map(({ s, g }) => ({ s, value: g + 0.35 * (s.score - g) }))
+        .sort((a, b) => b.value - a.value),
+    }));
+    const picks = assemble(byGoal, coreLimit);
+    picks.forEach((s, i) => {
+      const { goal, options } = byGoal[i];
+      if (s) {
+        const existing = core.find((r) => r.product.id === s.product.id);
+        if (existing) existing.covers.push(goal);
+        else take(s, "core", [goal]);
+      } else if (options.length === 0) {
         unmet.push({ goal, why: whyUnmet(goal, profile, excludedAll.map((e) => e.product)), note: "" });
-        continue;
+      } else if (new Set(picks.filter(Boolean)).size < coreLimit) {
+        unmet.push({ goal, why: "combination", note: "" });
       }
-      const best = options[0];
-      const existing = core.find((r) => r.product.id === best.s.product.id);
-      if (existing) {
-        existing.covers.push(goal);
-        continue;
-      }
-      const choice = options.find((x) => !picked(x.s.product.id) && combines(x.s));
-      if (!choice) {
-        // Everything suitable is already in the plan through another goal.
-        const covering = core.find((r) => options.some((o) => o.s.product.id === r.product.id));
-        if (covering) covering.covers.push(goal);
-        else unmet.push({ goal, why: "combination", note: "" });
-        continue;
-      }
-      take(choice.s, "core", [goal]);
-    }
+      // Otherwise it fits, but not in a plan this size: it can wait.
+    });
 
     // A complete plan can carry one more strong match as a core product.
     if (profile.planSize === "complete") {
       const extra = scored
-        .filter((s) => !picked(s.product.id) && combines(s) && matches(s, profile) && s.score >= 0.45)
+        .filter((s) => !picked(s.product.id) && combines(s) && matches(s, profile, unmet) && s.score >= 0.45)
         .sort((a, b) => b.score - a.score)[0];
       if (extra) {
         const covers = profile.goals.filter((g) => goalScore(extra, g, profile) > GOAL_THRESHOLD);
@@ -237,28 +283,14 @@ export function recommend(rawAnswers: Answers, opts: { salt?: string } = {}): En
       }
     }
 
-    // Trim to the size the person asked for, keeping the highest-ranked goals.
-    const coreLimit = { one: 1, focused: 3, complete: 4 }[profile.planSize];
-    const trimmed = core.splice(coreLimit);
-    for (const r of trimmed) {
-      if (r.product.group) usedGroups.delete(r.product.group);
-    }
-
     // Add-ons: good matches that didn't make the core plan, including ones
     // driven by lifestyle (e.g. low vegetables, alcohol).
     // Someone who asks for one product gets one product.
     const addonLimit = { one: 0, focused: 2, complete: 3 }[profile.planSize];
-    const addonPool = [
-      ...trimmed.map((r) => scored.find((s) => s.product.id === r.product.id)!).filter(Boolean),
-      ...scored,
-    ];
-    const seen = new Set<string>();
-    for (const s of addonPool.sort((a, b) => b.score - a.score)) {
+    for (const s of [...scored].sort((a, b) => b.score - a.score)) {
       if (addons.length >= addonLimit) break;
-      if (seen.has(s.product.id)) continue;
-      seen.add(s.product.id);
       if (picked(s.product.id)) continue;
-      if (!combines(s) || !matches(s, profile)) continue;
+      if (!combines(s) || !matches(s, profile, unmet)) continue;
       if (s.score < ADDON_THRESHOLD) continue;
       const covers = profile.goals.filter((g) => goalScore(s, g, profile) > GOAL_THRESHOLD);
       take(s, "addon", covers);

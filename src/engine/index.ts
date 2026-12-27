@@ -15,4 +15,4 @@ export {
 } from "./flow";
 export { deriveProfile } from "./profile";
 export { recommend, referenceFor, unmetNote } from "./recommend";
-export { whatsappMessage, whatsappLink, distributorBrief, safetyFlags, profileFlags } from "./handoff";
+export { whatsappMessage, whatsappLink, distributorBrief, leadPayload, readBarePlan, shareableAnswers, checkFirstFlag, safetyFlags, profileFlags } from "./handoff";

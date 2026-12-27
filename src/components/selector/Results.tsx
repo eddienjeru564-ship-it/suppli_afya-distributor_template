@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { CATALOGUE, whatsappMessage, type Answers, type EngineResult } from "@/engine";
+import { CATALOGUE, leadPayload, whatsappMessage, type Answers, type EngineResult, type UnmetGoal } from "@/engine";
 import { Portrait } from "@/components/brand/Portrait";
 import { TrustList } from "@/components/order/TrustList";
 import { AddButton } from "@/components/product/AddButton";
@@ -16,7 +16,7 @@ import { ChatPreview } from "@/components/whatsapp/ChatPreview";
 import { ContactAction } from "@/components/whatsapp/ContactAction";
 import { askMessage, goalMessage } from "@/storefront/messages";
 import { kes } from "@/storefront/money";
-import { answeredCount, goalLabel, perDay, planView, UNMET_TITLE, youSaid, type GoalBlock, type LeftOut, type PlanView } from "@/storefront/plan";
+import { answeredCount, goalLabel, perDay, perMonth, planView, UNMET_TITLE, youSaid, type GoalBlock, type LeftOut, type PlanView } from "@/storefront/plan";
 import { FORMAT_LABEL, packOf, shortName, supplyShort } from "@/storefront/products";
 import { priceSuggestions, type PricedSuggestions, type Suggestion } from "@/storefront/suggestions";
 
@@ -555,6 +555,13 @@ function LeftOutList({ items, title, level }: { items: LeftOut[]; title: string;
   );
 }
 
+/** One line in the plan for a goal with no product. The goal's own section says why. */
+function unmetLine(why: UnmetGoal["why"] | undefined, label: string) {
+  if (why === "not-needed") return `Nothing needed for ${label.toLowerCase()}`;
+  if (why === "doctor") return `${label}: check with a doctor first`;
+  return `Nothing suitable for ${label.toLowerCase()}`;
+}
+
 /** Adds every product in the plan that isn't in the order yet, then shows the order. */
 function usePlanActions(s: PricedSuggestions) {
   const { qtyOf, addToOrder, openOrder } = useStorefront();
@@ -577,6 +584,7 @@ function PlanCard({ s, view, name }: { s: PricedSuggestions; view: PlanView; nam
   const reduce = useReducedMotion();
   const first = sf.distributor.firstName;
   const lead = s.orderableCore[0];
+  const monthly = perMonth(s.orderableCore.map((x) => ({ price: x.listing!.offer.price, supplyDays: x.rec.product.supplyDays })));
   const nothingIn = s.orderableCore.every((x) => !qtyOf(x.rec.product.id));
   const seeGoal = (g: string) => document.getElementById(`goal-${g}`)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   const titleId = useId();
@@ -616,7 +624,7 @@ function PlanCard({ s, view, name }: { s: PricedSuggestions; view: PlanView; nam
           <li key={g}>
             <button type="button" onClick={() => seeGoal(g)} className="flex min-h-12 w-full items-center gap-2.5 py-2 text-left text-[0.85rem] text-ink-2">
               <Minus className="h-4 w-4 shrink-0 text-ink-3" />
-              <span className="flex-1">Nothing suitable for {goalLabel(g).toLowerCase()}</span>
+              <span className="flex-1">{unmetLine(view.goals.find((b) => b.goal === g)?.unmet?.why, goalLabel(g))}</span>
               <span className="font-semibold text-ink underline decoration-ink/25 underline-offset-4">See why</span>
             </button>
           </li>
@@ -635,6 +643,9 @@ function PlanCard({ s, view, name }: { s: PricedSuggestions; view: PlanView; nam
             <span className="text-[0.9rem] text-ink-2">{s.orderableCore.length > 1 ? "Total, one pack each" : "Total"}</span>
             <span className="price text-[1.45rem] font-semibold text-ink">{kes(s.coreTotal)}</span>
           </div>
+          {monthly !== null && (
+            <p className="mt-0.5 text-right text-[0.82rem] leading-snug text-ink-3">About {kes(monthly)} a month if you keep taking {s.orderableCore.length > 1 ? "everything" : "it"}</p>
+          )}
           {allIn ? (
             <Button variant="outline" size="lg" className="mt-4 w-full" onClick={openOrder}>
               <Check /> In your order · View
@@ -720,6 +731,8 @@ function Handoff({ result, answers }: { result: EngineResult; answers: Answers }
   const { sf } = useStorefront();
   const [preview, setPreview] = useState(false);
   const [phone, setPhone] = useState("");
+  /** Off until they tick it: health answers are theirs to share. */
+  const [shareHealth, setShareHealth] = useState(false);
   const d = sf.distributor;
   const message = whatsappMessage(result, { distributorName: d.name, distributorFirstName: d.firstName });
   const recorded = sf.status === "live" && Boolean(sf.suppliSlug);
@@ -732,7 +745,7 @@ function Handoff({ result, answers }: { result: EngineResult; answers: Answers }
         method: "POST",
         keepalive: true,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug: sf.slug, answers, ref: result.ref, phone: phone || undefined }),
+        body: JSON.stringify({ slug: sf.slug, ref: result.ref, phone: phone || undefined, ...leadPayload(result, answers, shareHealth) }),
       }).catch(() => {});
     } catch {
       /* ignore */
@@ -751,7 +764,7 @@ function Handoff({ result, answers }: { result: EngineResult; answers: Answers }
         </div>
       </div>
       <p className="mt-4 max-w-[34rem] text-[0.96rem] leading-relaxed text-ink-2">
-        Send {d.firstName} your answers and this plan, so you don&apos;t have to explain it all again.
+        Send {d.firstName} your goals and this plan, so you don&apos;t have to start from the beginning.
       </p>
       {recorded && (
         <label className="mt-5 block max-w-sm text-[0.84rem] font-medium text-ink-2">
@@ -764,6 +777,14 @@ function Handoff({ result, answers }: { result: EngineResult; answers: Answers }
             placeholder="07XX XXX XXX"
             className="mt-1.5 w-full rounded-control bg-canvas px-3.5 py-3 text-[1rem] text-ink outline-none ring-1 ring-ink/12 placeholder:text-ink-3 focus:ring-2 focus:ring-accent"
           />
+        </label>
+      )}
+      {recorded && (
+        <label className="mt-4 flex min-h-11 max-w-[34rem] items-start gap-3 text-[0.9rem] leading-snug text-ink-2">
+          <input type="checkbox" checked={shareHealth} onChange={(e) => setShareHealth(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-accent" />
+          <span>
+            Also share my health answers with {d.firstName}, such as conditions, medicines and allergies. <span className="text-ink-3">(optional)</span>
+          </span>
         </label>
       )}
       <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -781,7 +802,7 @@ function Handoff({ result, answers }: { result: EngineResult; answers: Answers }
       </div>
       <p className="mt-2 max-w-[34rem] text-[0.78rem] leading-snug text-ink-3">
         {recorded
-          ? `Sending shares your answers and suggestions with ${d.firstName}, in WhatsApp and in ${d.firstName}'s Suppli Afya workspace.`
+          ? `Sending shares your goals and suggestions with ${d.firstName}, in WhatsApp and in ${d.firstName}'s Suppli Afya workspace. Your health answers stay on this phone unless you tick the box.`
           : "This opens WhatsApp with the message written. Nothing is sent until you press send there."}
       </p>
       <AnimatePresence initial={false}>

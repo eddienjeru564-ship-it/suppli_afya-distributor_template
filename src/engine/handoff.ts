@@ -1,5 +1,6 @@
+import { PRODUCTS_BY_ID } from "./catalogue";
 import { GOALS_BY_ID, goalLabel } from "./goals";
-import type { DistributorBrief, EngineContext, EngineResult, GoalId, Profile } from "./types";
+import type { Answers, DistributorBrief, EngineContext, EngineResult, GoalId, PlanStatus, Profile } from "./types";
 
 const PLAN_SIZE_LABEL = {
   one: "one product to start",
@@ -100,6 +101,43 @@ export function whatsappMessage(r: EngineResult, ctx: EngineContext): string {
   lines.push(`Ref: ${r.ref}`);
   return lines.join("\n");
 }
+
+/** The only answers that leave the phone unless the customer agrees to share the rest. */
+const SHAREABLE = ["first_name", "age", "sex", "goals", "experience", "plan_size"];
+export const shareableAnswers = (answers: Answers): Answers => Object.fromEntries(Object.entries(answers).filter(([id]) => SHAREABLE.includes(id)));
+
+/** The plan with nothing about why. */
+export interface BarePlan {
+  status: PlanStatus;
+  core: string[];
+  addons: string[];
+}
+
+/**
+ * What a customer's phone sends the distributor. Health answers go only when they ticked the box to
+ * share them. Otherwise the phone sends who they are, their goals and the products, already worked
+ * out: the health answers never leave it.
+ */
+export function leadPayload(r: EngineResult, answers: Answers, shareHealth: boolean): { answers: Answers; shareHealth: boolean; plan?: BarePlan } {
+  if (shareHealth) return { answers, shareHealth: true };
+  const ids = (xs: EngineResult["core"]) => xs.map((x) => x.product.id);
+  return { answers: shareableAnswers(answers), shareHealth: false, plan: { status: r.status, core: ids(r.core), addons: ids(r.addons) } };
+}
+
+/** Reads a plan a phone sent, or null if it can't be one. Products must be ones the engine may pick. */
+export function readBarePlan(raw: unknown): BarePlan | null {
+  const p = raw as Partial<Record<keyof BarePlan, unknown>> | null;
+  if (!p || typeof p !== "object" || !["ready", "review", "clinic-first"].includes(p.status as string)) return null;
+  const ok = (v: unknown): v is string[] =>
+    Array.isArray(v) && v.length <= 4 && v.every((id) => typeof id === "string" && Object.hasOwn(PRODUCTS_BY_ID, id) && !PRODUCTS_BY_ID[id].assistedOnly);
+  if (!ok(p.core) || !ok(p.addons)) return null;
+  if (p.status === "clinic-first" && p.core.length + p.addons.length > 0) return null;
+  return { status: p.status as PlanStatus, core: p.core, addons: p.addons };
+}
+
+/** The one thing a distributor is told when health answers weren't shared. */
+export const checkFirstFlag = (status: PlanStatus): string[] =>
+  status === "ready" ? [] : [status === "review" ? "Check with a pharmacist or doctor before ordering" : "Speak to their clinic before taking anything"];
 
 export function whatsappLink(phone: string, message: string) {
   const digits = phone.replace(/\D/g, "");
