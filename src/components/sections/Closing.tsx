@@ -33,7 +33,7 @@ export function Closing() {
               <WhatsAppIcon /> Message {first} on WhatsApp
             </ContactAction>
             <Button variant="outline" size="lg" onClick={() => openSelector()}>
-              {result ? "My recommendations" : "Find my recommendations"}
+              {result ? "My recommendations" : "Find recommendations for me"}
             </Button>
           </div>
         </div>

@@ -89,7 +89,7 @@ export function MobileBar() {
             ) : (
               <>
                 <Button variant="accent" className="flex-1" onClick={() => openSelector()}>
-                  {result ? "My recommendations" : "Find my recommendations"}
+                  {result ? "My recommendations" : "Find recommendations for me"}
                 </Button>
                 <ContactAction
                   text={askMessage(sf)}

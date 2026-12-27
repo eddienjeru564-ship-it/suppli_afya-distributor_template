@@ -6,8 +6,8 @@ test("the first screen says whose page it is, and offers both ways in", async ({
   await expect(page.getByRole("banner").getByText("Kate Cromuel")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Find the right wellness products for your goals.");
   const top = page.locator("#top");
-  await expect(top.getByRole("button", { name: /Find my recommendations/ })).toBeVisible();
-  await expect(top.getByRole("link", { name: /Browse all products/ })).toBeVisible();
+  await expect(top.getByRole("button", { name: /Find recommendations for me/ })).toBeVisible();
+  await expect(top.getByRole("link", { name: /Explore products/ })).toBeVisible();
   // Placeholders are never passed off as facts: the preview says so, at the foot of the page.
   await expect(page.getByRole("contentinfo").getByText("Preview of Kate's page.")).toBeAttached();
   // Prices are on the page, not behind a message.
@@ -16,7 +16,7 @@ test("the first screen says whose page it is, and offers both ways in", async ({
 
 test("browsing: find a product, read about it and send the order to the distributor", async ({ page }) => {
   await page.goto("/");
-  await page.locator("#top").getByRole("link", { name: /Browse all products/ }).click();
+  await page.locator("#top").getByRole("link", { name: /Explore products/ }).click();
   await page.getByPlaceholder("Search products").fill("probio");
   await page.locator("#products").getByRole("button", { name: /^Probio3, KES 3,900/ }).click();
 
@@ -130,7 +130,7 @@ test("the questions flow on their own, and a quick extra tap never skips one", a
 
   // Tapping Continue straight after doesn't move on twice.
   await sheet(page).getByRole("checkbox", { name: "None of these" }).click();
-  await sheet(page).getByRole("button", { name: "Continue", exact: true }).click();
+  await sheet(page).getByRole("button", { name: "Find recommendations for me", exact: true }).click();
   await expect(on(page, "restrictions")).toBeVisible();
   await page.waitForTimeout(900);
   await expect(on(page, "restrictions")).toBeVisible();
@@ -224,7 +224,7 @@ test("interests picked on the page carry into the questions, and are never asked
   await choose.getByRole("button", { name: /^Energy/ }).click();
   await choose.getByRole("button", { name: /^Digestion/ }).click();
   await expect(choose.getByRole("button", { name: /^Energy/ })).toHaveAttribute("aria-pressed", "true");
-  await choose.getByRole("button", { name: "Continue", exact: true }).click();
+  await choose.getByRole("button", { name: "Find recommendations for me", exact: true }).click();
 
   // The opening screen says what came with them; the safety and privacy screen is still there.
   await expect(sheet(page).getByText("You'd like help with")).toBeVisible();
@@ -260,14 +260,14 @@ test("interests stay picked when you come back, up to three, and can be changed 
   await expect(choose.getByText(/Tap one you've chosen to swap it/)).toBeVisible();
   await expect(choose.getByRole("button", { name: /^Immunity/ })).toHaveAttribute("aria-pressed", "false");
 
-  await choose.getByRole("button", { name: "Continue", exact: true }).click();
+  await choose.getByRole("button", { name: "Find recommendations for me", exact: true }).click();
   await sheet(page).getByRole("button", { name: /^Close/ }).click();
   await page.reload();
   // Still picked after leaving and reloading, including one from the longer list.
   await expect(choose.getByRole("button", { name: /^Focus & memory/ })).toHaveAttribute("aria-pressed", "true");
   await expect(choose.getByRole("button", { name: /^Joints & bones/ })).toHaveAttribute("aria-pressed", "true");
 
-  await choose.getByRole("button", { name: "Continue", exact: true }).click();
+  await choose.getByRole("button", { name: "Find recommendations for me", exact: true }).click();
   await basics(page, { name: "Otieno", sex: "Male", age: 50 });
   await expect(sheet(page).getByRole("heading", { name: "What's going on with your joints or bones?" })).toBeVisible();
   await sheet(page).getByRole("button", { name: "Change", exact: true }).click();
@@ -277,7 +277,7 @@ test("interests stay picked when you come back, up to three, and can be changed 
 
 test("continuing without picking an interest asks about goals in the questions, as usual", async ({ page }) => {
   await page.goto("/");
-  await page.locator("#choose").getByRole("button", { name: "Continue", exact: true }).click();
+  await page.locator("#choose").getByRole("button", { name: "Find recommendations for me", exact: true }).click();
   await basics(page, { name: "Amani" });
   await expect(sheet(page).getByRole("heading", { name: "What would you most like to improve?" })).toBeVisible();
 });

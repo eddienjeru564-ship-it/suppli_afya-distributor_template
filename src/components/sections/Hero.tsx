@@ -45,7 +45,7 @@ export function Hero() {
             {/* Phones: the button, what it takes, then the quieter way in. Wider: side by side. */}
             <div className="mt-7 grid grid-cols-1 justify-items-center sm:mt-9 sm:grid-cols-[auto_auto] sm:items-center sm:justify-start sm:gap-x-8">
               <Button variant="accent" size="lg" arrow onClick={() => openSelector()} className="w-full px-7 sm:w-auto">
-                Find my recommendations
+                Find recommendations for me
               </Button>
               <p className="mt-3 text-[0.84rem] text-ink-3 sm:order-last sm:col-span-2 sm:mt-4 sm:justify-self-start">
                 About 3 minutes · No account needed
@@ -58,7 +58,7 @@ export function Hero() {
                 }}
                 className="mt-2 inline-flex min-h-11 items-center text-[0.98rem] font-semibold text-ink underline decoration-ink/25 decoration-1 underline-offset-[6px] transition-colors hover:decoration-ink sm:mt-0"
               >
-                Browse all products
+                Explore products
               </a>
             </div>
           </div>

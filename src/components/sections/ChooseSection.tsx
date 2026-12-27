@@ -173,7 +173,7 @@ function Interests() {
             {status}
           </p>
           <Button variant="accent" size="lg" arrow onClick={() => openSelector({ interests: picked })} className="w-full shrink-0 px-8 sm:w-auto">
-            Continue
+            Find recommendations for me
           </Button>
         </div>
 

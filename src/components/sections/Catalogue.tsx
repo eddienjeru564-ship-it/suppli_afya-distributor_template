@@ -170,7 +170,7 @@ export function Catalogue() {
               onClick={() => openSelector({ goal })}
               className="group inline-flex min-h-11 items-center gap-1.5 text-[0.9rem] font-semibold text-accent"
             >
-              Not sure which? Get recommendations
+              Not sure which? Find recommendations for me
               <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
             </button>
           )}

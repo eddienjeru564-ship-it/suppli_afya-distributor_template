@@ -237,7 +237,7 @@ export function Results({
               Start again
             </Button>
             <Button variant="ghost" size="sm" onClick={() => goToSection("products")}>
-              Browse all products
+              Explore products
             </Button>
           </div>
 
