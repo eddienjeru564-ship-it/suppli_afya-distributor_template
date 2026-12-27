@@ -11,11 +11,11 @@ export function HowItWorks() {
   const steps = [
     {
       title: "Tell us about your wellness goals",
-      body: "A few short questions about your day and any medicines you take. About 3 minutes.",
+      body: "A few short questions about your day and any medicines you take.",
     },
     {
       title: "Explore your recommendations",
-      body: "Each comes with the reason it suits you and its price. Anything that doesn't suit you is left out.",
+      body: "See what may suit you and why. Anything that doesn't suit you is left out.",
     },
     {
       title: `Talk it through with ${first}`,

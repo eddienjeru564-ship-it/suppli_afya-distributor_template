@@ -30,7 +30,7 @@ export function About() {
   // Only what the distributor's own words above don't already say: where and how they deliver,
   // in what language and when. The buttons below are where to reach them.
   const reasons = [
-    d.area && { title: `Based in ${d.area}`, body: receive ? `With ${receive}.` : "" },
+    d.area && { title: `Based in ${d.area}`, body: receive ? `${receive.charAt(0).toUpperCase()}${receive.slice(1)} available.` : "" },
     d.languages?.length && { title: `Chats in ${d.languages.join(" and ")}`, body: "" },
     d.hours && { title: "Usually replies", body: d.hours },
   ].filter(Boolean) as { title: string; body: string }[];

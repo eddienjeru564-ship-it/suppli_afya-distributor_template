@@ -28,11 +28,11 @@ export function Ordering() {
   const steps = [
     { title: "Choose your products", body: "Add what you need to your order, or get recommendations first if you're not sure." },
     canPlaceOrders(sf)
-      ? { title: "Send your order", body: "Right here, with your name and number. Or on WhatsApp, already written for you." }
+      ? { title: "Send your order", body: "Here, with your name and number, or on WhatsApp with everything already written." }
       : { title: "Send your order", body: "It opens in WhatsApp with every product, price and your details already written." },
     {
       title: `${first} confirms, then you pay`,
-      body: `Stock, delivery and the final total come first. Then you pay by ${paymentPhrase(sf)}${receive ? `, and your order is ${receive}` : ""}.`,
+      body: `Once everything is agreed, you pay ${first}${receive ? ` and your order is ${receive}` : ""}.`,
     },
   ];
 
@@ -41,11 +41,11 @@ export function Ordering() {
       <div className="container-x">
         <Reveal>
           <h2 id="ordering-title" className="display-section max-w-[16ch] text-ink">
-            How ordering works
+            Getting your products is simple.
           </h2>
           <p className="mt-4 max-w-[34rem] text-[1rem] leading-relaxed text-ink-2">
-            No account needed. Order here or on WhatsApp, and {first} confirms stock, delivery and the final total before
-            you pay {first} directly. Prices are {first}&apos;s own, in Kenyan shillings, for one pack.
+            No account needed. Order here or on WhatsApp. {first} confirms availability, delivery and the final total before
+            you pay.
           </p>
         </Reveal>
 
@@ -75,7 +75,7 @@ export function Ordering() {
           <InfoCard icon={<Wallet />} title="Payment">
             <p>
               {keepTogether(
-                `You pay ${first} directly, by ${paymentPhrase(sf)}, once your order is confirmed.` +
+                `Pay ${first} directly, by ${paymentPhrase(sf)}.` +
                   (sf.payment.mpesa
                     ? ` M-Pesa ${sf.payment.mpesa.kind === "till" ? "Till" : "Paybill"} ${sf.payment.mpesa.number}${sf.payment.mpesa.account ? `, account ${sf.payment.mpesa.account}` : ""}${sf.payment.mpesa.name ? ` (${sf.payment.mpesa.name})` : ""}.`
                     : ` ${first} sends the M-Pesa details with the confirmation.`),

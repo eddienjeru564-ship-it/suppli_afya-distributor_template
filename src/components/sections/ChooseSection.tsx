@@ -70,7 +70,7 @@ function Interests() {
 
   const status =
     picked.length === 0
-      ? "Not sure yet? Just continue, and we'll help you narrow it down."
+      ? "Not sure yet? Leave it blank, and we'll help you narrow it down."
       : full
         ? nudge
           ? `You can choose up to ${MAX_INTERESTS}. Tap one you've chosen to swap it.`
@@ -85,8 +85,7 @@ function Interests() {
           What would you like help with?
         </h2>
         <p className="mt-4 max-w-[30rem] text-[1.02rem] leading-relaxed text-ink-2">
-          Pick your goals, and the questions that follow are only about them. Then you&apos;ll see which products may suit
-          you, with the price and the reason for each.
+          Pick what matters to you, and we&apos;ll only ask about those. Your recommendations come next.
         </p>
         <p className="mt-6 hidden max-w-[30rem] items-start gap-2 text-[0.84rem] leading-snug text-ink-3 lg:flex">
           <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-moss" />

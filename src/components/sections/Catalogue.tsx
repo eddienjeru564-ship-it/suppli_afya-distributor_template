@@ -57,11 +57,11 @@ export function Catalogue() {
         <Reveal className="grid gap-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
           <div>
             <h2 id="products-title" className="display-section text-ink">
-              {first}&apos;s products
+              Explore BF Suma products.
             </h2>
             <p className="mt-4 max-w-[36rem] text-[1rem] leading-relaxed text-ink-2">
-              {all.length} products, prices in Kenyan shillings, last checked {dateLabel(sf.catalogue.updated)}. Tap one for what
-              it is, how it&apos;s taken and what to expect.
+              {first}&apos;s own prices, in Kenyan shillings for one pack, last checked {dateLabel(sf.catalogue.updated)}. Tap
+              any product to see what it is, how it&apos;s taken and what to expect.
             </p>
           </div>
         </Reveal>
