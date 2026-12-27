@@ -81,7 +81,7 @@ test("help me choose: suggestions come with the reason, the price and a way to o
   const results = sheet(page);
   await expect(results.getByRole("heading", { name: "Wanjiru, here's what fits." })).toBeVisible();
   // The plan as one offer with their name on it, the proof it's theirs, then one goal at a time.
-  await expect(results.getByRole("heading", { name: "Wanjiru's plan" })).toBeVisible();
+  await expect(results.getByRole("heading", { name: "Your plan" })).toBeVisible();
   await expect(results.getByText(/^Built from your \d+ answers/)).toBeVisible();
   await expect(results.getByText("All 29 products checked")).toBeVisible();
   const goals = results.locator("section[aria-labelledby^='goal-'] h2");

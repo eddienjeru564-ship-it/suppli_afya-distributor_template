@@ -38,7 +38,7 @@ function Appear({ children, i = 0, className }: { children: ReactNode; i?: numbe
 
 /**
  * What the selector found, arranged to make the decision easy and honest:
- *   1. the plan as one offer, with the customer's name on it: packs, prices, total, one action,
+ *   1. the plan as one offer ("Your plan"): packs, prices, total, one action,
  *      a smaller way to start, and what happens next (nothing is paid now);
  *   2. the proof it's theirs: how many of their answers it was built from, every product checked,
  *      what was left out, and under each goal the words they chose;
@@ -147,7 +147,7 @@ export function Results({
           {hasPlan && (
             <Appear i={step++} className="mt-6 lg:hidden">
               <div ref={cardRef}>
-                <PlanCard s={s} view={view} name={p.name} />
+                <PlanCard s={s} view={view} />
               </div>
             </Appear>
           )}
@@ -249,7 +249,7 @@ export function Results({
 
         {hasPlan && (
           <aside aria-label="Your plan" className="hidden lg:sticky lg:top-6 lg:block">
-            <PlanCard s={s} view={view} name={p.name} />
+            <PlanCard s={s} view={view} />
           </aside>
         )}
       </div>
@@ -567,11 +567,11 @@ function usePlanActions(s: PricedSuggestions) {
 }
 
 /**
- * The plan as one offer, with the customer's name on it: each product and what it's for, the
+ * The plan as one offer, headed "Your plan": each product and what it's for, the
  * total, one main action, a smaller way to start for anyone unsure about the whole plan, and what
  * happens next. In the flow on phones, beside the detail (sticky) on large screens.
  */
-function PlanCard({ s, view, name }: { s: PricedSuggestions; view: PlanView; name: string | null }) {
+function PlanCard({ s, view }: { s: PricedSuggestions; view: PlanView }) {
   const { sf, openProduct, qtyOf, addToOrder } = useStorefront();
   const { allIn, addPlan, openOrder, label } = usePlanActions(s);
   const reduce = useReducedMotion();
@@ -585,7 +585,7 @@ function PlanCard({ s, view, name }: { s: PricedSuggestions; view: PlanView; nam
     <section aria-labelledby={titleId} className="rounded-panel bg-surface p-4 shadow-lift ring-1 ring-ink/[0.07] sm:p-5">
       <div className="flex items-baseline justify-between gap-3">
         <h2 id={titleId} className="font-display text-[1.4rem] leading-tight text-ink">
-          {name ? `${name}'s plan` : "Your plan"}
+          Your plan
         </h2>
         <span className="shrink-0 text-[0.82rem] text-ink-3">
           {s.core.length} {s.core.length === 1 ? "product" : "products"}

@@ -177,7 +177,7 @@ customer: no ratings, no counts of other buyers, no deadlines, no "limited stock
    "All 29 products checked", "2 left out for you". The title takes focus on arrival.
 2. The plan status if it needs a professional first (review, or clinic first with no products). The
    engine's "we couldn't find a … product" notes move into their goal instead.
-3. **The plan as one offer, with their name on it** ("Wanjiru's plan"): each product's pack, what
+3. **The plan as one offer** ("Your plan"): each product's pack, what
    it's for and its price; any goal with nothing suitable ("See why" jumps to it) or that can wait;
    the total; one main action, "Add the whole plan"; a smaller yes for anyone unsure, "Or start with
    just {main product}"; then what happens next (the distributor confirms stock and total before you
