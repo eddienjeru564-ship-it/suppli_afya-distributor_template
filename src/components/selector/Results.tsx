@@ -324,7 +324,12 @@ function GoalSection({ block: b, total, said }: { block: GoalBlock; total: numbe
 
         {b.status === "unmet" && (
           <div className="rounded-card bg-surface p-4 ring-1 ring-ink/[0.07] sm:p-5">
-            <p className="text-[1rem] font-semibold text-ink">Nothing here suits you yet.</p>
+            <p className="flex items-center gap-2 text-[1rem] font-semibold text-ink">
+              <span aria-hidden className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-sunken">
+                <Minus className="h-3.5 w-3.5 text-ink-3" />
+              </span>
+              Nothing here suits you yet.
+            </p>
             {b.leftOut.length > 0 ? (
               <ul className="mt-2 grid gap-2">
                 {b.leftOut.map((e) => (
@@ -386,7 +391,7 @@ function SuggestionCard({ s, goal }: { s: Suggestion; goal?: string }) {
           {alsoFor.length > 0 && (
             <p className="mb-1.5 inline-flex rounded-full bg-sage-soft px-2.5 py-0.5 text-[0.78rem] font-semibold text-moss">Also for {alsoFor.join(" and ")}</p>
           )}
-          <h3 className="text-[1.12rem] font-semibold leading-snug text-ink sm:text-[1.25rem]">{p.name}</h3>
+          <h3 className="text-[1.15rem] font-semibold leading-snug text-ink sm:text-[1.3rem]">{p.name}</h3>
           <p className="meta mt-1">
             {packOf(p, listing?.offer) ?? FORMAT_LABEL[p.format]} · {supplyShort(p.supplyDays)}
           </p>
@@ -400,14 +405,21 @@ function SuggestionCard({ s, goal }: { s: Suggestion; goal?: string }) {
         </div>
       </div>
 
-      <ul className="mt-4 grid gap-2">
-        {rec.reasons.map((r) => (
-          <li key={r} className="flex gap-2.5 text-[0.97rem] leading-relaxed text-ink">
-            <Check className="mt-[0.3rem] h-4 w-4 shrink-0 text-accent" />
-            {r}
-          </li>
-        ))}
-      </ul>
+      {rec.reasons.length > 0 && (
+        <div className="mt-5">
+          <h4 className="text-[0.78rem] font-semibold uppercase tracking-[0.08em] text-ink-3">Why it suits you</h4>
+          <ul className="mt-2 grid gap-2">
+            {rec.reasons.map((r) => (
+              <li key={r} className="flex gap-2.5 text-[0.97rem] leading-relaxed text-ink">
+                <span aria-hidden className="mt-[0.2rem] grid h-[1.15rem] w-[1.15rem] shrink-0 place-items-center rounded-full bg-accent/10">
+                  <Check className="h-3 w-3 text-accent" />
+                </span>
+                {r}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {rec.cautions.length > 0 && (
         <div className="mt-3 grid gap-1.5 rounded-xl bg-caution-soft p-3.5">
@@ -420,10 +432,13 @@ function SuggestionCard({ s, goal }: { s: Suggestion; goal?: string }) {
         </div>
       )}
 
-      <p className="mt-3 text-[0.88rem] leading-relaxed text-ink-2">
-        <span className="font-semibold text-ink">What to expect. </span>
-        {p.expectation}
-      </p>
+      <div className="mt-3 flex gap-2.5 rounded-xl bg-sunken/60 p-3.5">
+        <Clock className="mt-0.5 h-4 w-4 shrink-0 text-ink-3" />
+        <p className="text-[0.88rem] leading-relaxed text-ink-2">
+          <span className="font-semibold text-ink">What to expect. </span>
+          {p.expectation}
+        </p>
+      </div>
 
       <BuyRow s={s} big />
     </article>
@@ -567,9 +582,10 @@ function usePlanActions(s: PricedSuggestions) {
 }
 
 /**
- * The plan as one offer, headed "Your plan": each product and what it's for, the
- * total, one main action, a smaller way to start for anyone unsure about the whole plan, and what
- * happens next. In the flow on phones, beside the detail (sticky) on large screens.
+ * The plan as one offer, headed "Your plan": each product, what it's for and the first reason it
+ * came up (in the customer's own answers); the total, and what it comes to a month; one main
+ * action, a smaller way to start for anyone unsure about the whole plan, and what happens next.
+ * In the flow on phones, beside the detail (sticky) on large screens.
  */
 function PlanCard({ s, view }: { s: PricedSuggestions; view: PlanView }) {
   const { sf, openProduct, qtyOf, addToOrder } = useStorefront();
@@ -580,95 +596,143 @@ function PlanCard({ s, view }: { s: PricedSuggestions; view: PlanView }) {
   const nothingIn = s.orderableCore.every((x) => !qtyOf(x.rec.product.id));
   const seeGoal = (g: string) => document.getElementById(`goal-${g}`)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   const titleId = useId();
+  const monthly = monthlyCost(s);
 
   return (
-    <section aria-labelledby={titleId} className="rounded-panel bg-surface p-4 shadow-lift ring-1 ring-ink/[0.07] sm:p-5">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 id={titleId} className="font-display text-[1.4rem] leading-tight text-ink">
-          Your plan
-        </h2>
-        <span className="shrink-0 text-[0.82rem] text-ink-3">
-          {s.core.length} {s.core.length === 1 ? "product" : "products"}
-        </span>
+    <section aria-labelledby={titleId} className="overflow-hidden rounded-panel bg-surface shadow-lift ring-1 ring-ink/[0.07]">
+      <div className="px-4 pt-4 sm:px-5 sm:pt-5">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id={titleId} className="font-display text-[1.5rem] leading-tight text-ink">
+            Your plan
+          </h2>
+          <span className="shrink-0 rounded-full bg-sunken px-2.5 py-1 text-[0.78rem] font-medium leading-none text-ink-2">
+            {s.core.length} {s.core.length === 1 ? "product" : "products"}
+          </span>
+        </div>
+
+        <ul className="mt-2 divide-y divide-ink/[0.07]">
+          {s.core.map((x) => {
+            const p = x.rec.product;
+            const pack = packOf(p, x.listing?.offer);
+            return (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  onClick={() => openProduct(p.id)}
+                  aria-label={`More about ${p.name}`}
+                  className="group grid w-full grid-cols-[3.75rem_minmax(0,1fr)_auto] items-start gap-x-3.5 py-3.5 text-left sm:grid-cols-[4rem_minmax(0,1fr)_auto]"
+                >
+                  <PackArt product={p} thumb sizes="64px" className="aspect-square w-full rounded-xl ring-1 ring-ink/[0.06]" />
+                  <span className="min-w-0 pt-0.5 leading-tight">
+                    <span className="block text-[1rem] font-semibold text-ink underline-offset-4 group-hover:underline">{p.name}</span>
+                    <span className="mt-1 block text-[0.84rem] text-ink-3">
+                      {x.rec.covers.length ? `For ${x.rec.covers.map((g) => goalLabel(g).toLowerCase()).join(" and ")}` : "A strong match for you"}
+                    </span>
+                    {x.rec.reasons[0] && (
+                      <span className="mt-1.5 flex gap-1.5 text-[0.82rem] leading-snug text-ink-2">
+                        <Check className="mt-[0.15rem] h-3.5 w-3.5 shrink-0 text-accent" />
+                        <span className="line-clamp-2">{x.rec.reasons[0]}</span>
+                      </span>
+                    )}
+                  </span>
+                  <span className="pt-0.5 text-right leading-tight">
+                    <span className="price block text-[1rem] font-semibold text-ink">{x.listing ? kes(x.listing.offer.price) : <span className="text-ink-3">Ask</span>}</span>
+                    {pack && <span className="mt-1 block whitespace-nowrap text-[0.78rem] text-ink-3">{pack}</span>}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+
+        {(view.unmet.length > 0 || view.waiting.length > 0) && (
+          <ul className="grid gap-2 pb-1">
+            {view.unmet.map((g) => (
+              <li key={g}>
+                <button
+                  type="button"
+                  onClick={() => seeGoal(g)}
+                  className="flex min-h-11 w-full items-center gap-2.5 rounded-xl bg-sunken/70 px-3 py-2.5 text-left text-[0.85rem] leading-snug text-ink-2 transition-colors hover:bg-sunken"
+                >
+                  <Minus className="h-4 w-4 shrink-0 text-ink-3" />
+                  <span className="min-w-0 flex-1">Nothing suitable for {goalLabel(g).toLowerCase()}</span>
+                  <span className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-accent">
+                    See why <ChevronRight className="h-3.5 w-3.5" />
+                  </span>
+                </button>
+              </li>
+            ))}
+            {view.waiting.map((g) => (
+              <li key={g} className="flex min-h-11 items-center gap-2.5 rounded-xl bg-sunken/70 px-3 py-2.5 text-[0.85rem] leading-snug text-ink-2">
+                <Clock className="h-4 w-4 shrink-0 text-ink-3" />
+                {goalLabel(g)} can wait until you&apos;re ready
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
-      <ul className="mt-2 divide-y divide-ink/[0.07]">
-        {s.core.map((x) => (
-          <li key={x.rec.product.id}>
-            <button
-              type="button"
-              onClick={() => openProduct(x.rec.product.id)}
-              className="flex w-full items-center gap-3 py-2.5 text-left"
-              aria-label={`More about ${x.rec.product.name}`}
-            >
-              <PackArt product={x.rec.product} thumb sizes="56px" className="aspect-square w-14 shrink-0 rounded-xl ring-1 ring-ink/[0.06]" />
-              <span className="min-w-0 flex-1 leading-tight">
-                <span className="block text-[0.95rem] font-semibold text-ink">{x.rec.product.name}</span>
-                <span className="mt-0.5 block text-[0.8rem] text-ink-3">
-                  {x.rec.covers.length ? `For ${x.rec.covers.map((g) => goalLabel(g).toLowerCase()).join(" and ")}` : "A strong match for you"}
-                </span>
-              </span>
-              <span className="price shrink-0 text-[0.95rem] font-semibold text-ink">{x.listing ? kes(x.listing.offer.price) : <span className="text-ink-3">Ask</span>}</span>
-            </button>
-          </li>
-        ))}
-        {view.unmet.map((g) => (
-          <li key={g}>
-            <button type="button" onClick={() => seeGoal(g)} className="flex min-h-12 w-full items-center gap-2.5 py-2 text-left text-[0.85rem] text-ink-2">
-              <Minus className="h-4 w-4 shrink-0 text-ink-3" />
-              <span className="flex-1">Nothing suitable for {goalLabel(g).toLowerCase()}</span>
-              <span className="font-semibold text-ink underline decoration-ink/25 underline-offset-4">See why</span>
-            </button>
-          </li>
-        ))}
-        {view.waiting.map((g) => (
-          <li key={g} className="flex min-h-12 items-center gap-2.5 py-2 text-[0.85rem] text-ink-2">
-            <Clock className="h-4 w-4 shrink-0 text-ink-3" />
-            {goalLabel(g)} can wait until you&apos;re ready
-          </li>
-        ))}
-      </ul>
+      <div className="mt-3 border-t border-ink/[0.07] bg-canvas/50 px-4 pb-4 pt-4 sm:px-5 sm:pb-5">
+        {s.orderableCore.length > 0 && (
+          <>
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-[0.92rem] text-ink-2">{s.orderableCore.length > 1 ? "Total, one pack each" : "Total"}</span>
+              <span className="price text-[1.6rem] font-semibold leading-none text-ink">{kes(s.coreTotal)}</span>
+            </div>
+            {monthly && (
+              <p className="mt-1.5 flex items-center justify-end gap-1.5 text-right text-[0.8rem] leading-snug text-ink-3">
+                <Clock className="h-3.5 w-3.5 shrink-0" />
+                About {kes(monthly)} a month if you keep taking {s.orderableCore.length > 1 ? "everything" : "it"}
+              </p>
+            )}
+            {allIn ? (
+              <Button variant="outline" size="lg" className="mt-4 w-full" onClick={openOrder}>
+                <Check /> In your order · View
+              </Button>
+            ) : (
+              <Button variant="accent" size="lg" arrow className="mt-4 w-full" onClick={addPlan}>
+                {label}
+              </Button>
+            )}
+            {/* For anyone who wants to try one thing first: a smaller yes beats a no. */}
+            {!allIn && nothingIn && s.orderableCore.length > 1 && lead && (
+              <button
+                type="button"
+                onClick={() => {
+                  addToOrder(lead.rec.product.id, { from: "selector", quiet: true });
+                  openOrder();
+                }}
+                className="mt-1 block min-h-11 w-full px-2 py-2.5 text-center text-[0.88rem] font-semibold leading-snug text-ink underline decoration-ink/25 underline-offset-4 hover:decoration-ink"
+              >
+                Or start with just {shortName(lead.rec.product)} ·{"\u00a0"}
+                <span className="whitespace-nowrap">{kes(lead.listing!.offer.price)}</span>
+              </button>
+            )}
+          </>
+        )}
 
-      {s.orderableCore.length > 0 && (
-        <>
-          <div className="mt-1 flex items-baseline justify-between gap-3 border-t border-ink/10 pt-3.5">
-            <span className="text-[0.9rem] text-ink-2">{s.orderableCore.length > 1 ? "Total, one pack each" : "Total"}</span>
-            <span className="price text-[1.45rem] font-semibold text-ink">{kes(s.coreTotal)}</span>
-          </div>
-          {allIn ? (
-            <Button variant="outline" size="lg" className="mt-4 w-full" onClick={openOrder}>
-              <Check /> In your order · View
-            </Button>
-          ) : (
-            <Button variant="accent" size="lg" arrow className="mt-4 w-full" onClick={addPlan}>
-              {label}
-            </Button>
-          )}
-          {/* For anyone who wants to try one thing first: a smaller yes beats a no. */}
-          {!allIn && nothingIn && s.orderableCore.length > 1 && lead && (
-            <button
-              type="button"
-              onClick={() => {
-                addToOrder(lead.rec.product.id, { from: "selector", quiet: true });
-                openOrder();
-              }}
-              className="mt-1 block min-h-11 w-full px-2 py-2.5 text-center text-[0.88rem] font-semibold leading-snug text-ink underline decoration-ink/25 underline-offset-4 hover:decoration-ink"
-            >
-              Or start with just {shortName(lead.rec.product)} ·{"\u00a0"}
-              <span className="whitespace-nowrap">{kes(lead.listing!.offer.price)}</span>
-            </button>
-          )}
-        </>
-      )}
-
-      <TrustList className="mt-4" />
-      <div className="mt-2 flex justify-center">
-        <ContactAction text={askMessage(sf)} variant="ghost" size="sm">
-          <WhatsAppIcon className="h-4 w-4 text-wa-deep" /> Questions first? Message {first}
-        </ContactAction>
+        <TrustList className={s.orderableCore.length > 0 ? "mt-3" : ""} />
+        <div className="mt-2 flex justify-center">
+          <ContactAction text={askMessage(sf)} variant="ghost" size="sm">
+            <WhatsAppIcon className="h-4 w-4 text-wa-deep" /> Questions first? Message {first}
+          </ContactAction>
+        </div>
       </div>
     </section>
   );
+}
+
+/**
+ * What the plan comes to a month at the label dose, rounded to the nearest 100 shillings. Only
+ * shown when it says something the total doesn't: every product's supply is known, and a month
+ * differs from one pack each by more than a little.
+ */
+function monthlyCost(s: PricedSuggestions): number | null {
+  const items = s.orderableCore;
+  if (!items.length || items.some((x) => !x.listing || !x.rec.product.supplyDays || x.rec.product.supplyDays < 5)) return null;
+  const month = items.reduce((t, x) => t + (x.listing!.offer.price * 30) / x.rec.product.supplyDays, 0);
+  const rounded = Math.round(month / 100) * 100;
+  return Math.abs(rounded - s.coreTotal) / s.coreTotal < 0.08 ? null : rounded;
 }
 
 /**
