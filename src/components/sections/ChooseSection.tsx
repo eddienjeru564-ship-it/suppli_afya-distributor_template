@@ -7,7 +7,7 @@ import type { GoalMeta } from "@/engine/goals";
 import { PackArt } from "@/components/product/PackArt";
 import { useStorefront } from "@/components/store/StorefrontProvider";
 import { Button } from "@/components/ui/Button";
-import { Check, ChevronDown, Lock } from "@/components/ui/icons";
+import { Check, ChevronDown, Lock, WhatsAppIcon } from "@/components/ui/icons";
 import { Reveal } from "@/components/ui/Reveal";
 import { MAX_INTERESTS, interestGroups, toggleInterest } from "@/storefront/interests";
 import { kes } from "@/storefront/money";
@@ -80,12 +80,13 @@ function Interests() {
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-x-14">
       <Reveal className="min-w-0">
-        <h2 id="choose-title" className="display-section max-w-[14ch] text-ink">
+        <p className="text-[0.8rem] font-semibold uppercase tracking-[0.12em] text-moss">Your recommendations · Step 1</p>
+        <h2 id="choose-title" className="display-section mt-3 max-w-[14ch] text-ink">
           What would you like help with?
         </h2>
         <p className="mt-4 max-w-[30rem] text-[1.02rem] leading-relaxed text-ink-2">
-          Choose up to three, starting with what matters most. A few short questions follow, then you&apos;ll see what may
-          suit you, with prices and the reasons why.
+          Pick your goals, and the questions that follow are only about them. Then you&apos;ll see which products may suit
+          you, with the price and the reason for each.
         </p>
         <p className="mt-6 hidden max-w-[30rem] items-start gap-2 text-[0.84rem] leading-snug text-ink-3 lg:flex">
           <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-moss" />
@@ -113,6 +114,12 @@ function Interests() {
           </div>
         )}
 
+        <p className="mb-3 flex items-baseline justify-between gap-3 text-[0.9rem]">
+          <span className="font-semibold text-ink">Choose up to {MAX_INTERESTS}, most important first</span>
+          <span className="shrink-0 tabular-nums text-ink-3" aria-hidden>
+            {picked.length}/{MAX_INTERESTS}
+          </span>
+        </p>
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5" aria-label="Wellness interests">
           {visible.map((g, i) => {
             const rank = picked.indexOf(g.id);
@@ -127,7 +134,7 @@ function Interests() {
                   onClick={() => toggle(g.id)}
                   className={clsx(
                     "relative flex h-full w-full flex-col justify-start rounded-card bg-surface px-3.5 py-3 text-left transition-[box-shadow,opacity,background-color] duration-200 sm:px-4 sm:py-3.5",
-                    on ? "ring-2 ring-accent" : "ring-1 ring-ink/[0.08] hover:ring-ink/25",
+                    on ? "bg-sage-soft/60 ring-2 ring-accent" : "ring-1 ring-ink/[0.08] hover:ring-ink/25",
                     blocked && "opacity-55",
                   )}
                 >
@@ -229,7 +236,7 @@ function YourSuggestions() {
                 <PackArt product={s.rec.product} thumb className="aspect-square w-14 shrink-0 rounded-lg ring-1 ring-ink/[0.06]" />
                 <div className="min-w-0 flex-1">
                   <div className="font-semibold leading-snug text-ink">{s.rec.product.name}</div>
-                  <div className="hidden truncate text-[0.82rem] text-ink-3 sm:block">{s.rec.reasons[0]}</div>
+                  <div className="mt-0.5 line-clamp-2 text-[0.82rem] leading-snug text-ink-3">{s.rec.reasons[0]}</div>
                   {/* Phones: the price under the name, so the name gets the full width. */}
                   <div className="price mt-0.5 text-[0.88rem] text-ink-2 sm:hidden">{s.listing ? kes(s.listing.offer.price) : `Ask ${first}`}</div>
                 </div>
@@ -258,6 +265,13 @@ function YourSuggestions() {
             Why these came up
           </Button>
         </div>
+        <p className="mt-4 flex items-start gap-2 text-[0.86rem] leading-snug text-ink-2">
+          <WhatsAppIcon className="mt-0.5 h-4 w-4 shrink-0 text-wa-deep" />
+          <span>
+            Want to talk them through? Open <span className="font-semibold text-ink">Why these came up</span> and tap{" "}
+            <span className="font-semibold text-ink">Send to {first} on WhatsApp</span> at the end.
+          </span>
+        </p>
         <button
           type="button"
           onClick={() => openSelector({ fresh: true })}

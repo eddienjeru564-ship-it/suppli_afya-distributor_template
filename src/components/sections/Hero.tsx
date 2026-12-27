@@ -19,7 +19,6 @@ import { listings, shortName } from "@/storefront/products";
  */
 export function Hero() {
   const { sf, openSelector, goToSection } = useStorefront();
-  const count = Object.keys(sf.catalogue.offers).length;
   // The words are on screen from the first paint and only settle into place; nothing waits on them.
   const rise = (i: number) => ({ className: "settle", style: { "--i": i } as CSSProperties });
 
@@ -59,7 +58,7 @@ export function Hero() {
                 }}
                 className="mt-2 inline-flex min-h-11 items-center text-[0.98rem] font-semibold text-ink underline decoration-ink/25 decoration-1 underline-offset-[6px] transition-colors hover:decoration-ink sm:mt-0"
               >
-                Browse all {count} products
+                Browse all products
               </a>
             </div>
           </div>

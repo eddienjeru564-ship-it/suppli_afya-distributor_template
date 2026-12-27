@@ -15,7 +15,7 @@ export default function PrivacyPage() {
     <main className="container-x max-w-2xl py-16 md:py-24">
       <p>
         <Link href="/" className="text-[0.9rem] font-semibold text-ink-2 underline-offset-4 hover:text-ink hover:underline">
-          ← Back to the shop
+          ← Back to the page
         </Link>
       </p>
       <p className="mt-10">

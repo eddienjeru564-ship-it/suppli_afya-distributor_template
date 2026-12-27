@@ -10,12 +10,12 @@ import { askMessage, telHref } from "@/storefront/messages";
 import type { DistributorProfile } from "@/storefront/types";
 
 /**
- * "I know who I'm buying from." Second on the page, before anything is asked of the customer:
- * the distributor's photo beside their own words, why it's worth asking them, the facts they've
- * given us, and the quickest way to reach them. Kept short, so the recommendations follow soon.
+ * "I know who I'm buying from." After ordering, once the customer knows what's on offer:
+ * the distributor's photo beside their own words, where they are and how they deliver, the
+ * languages they chat in, and the quickest way to reach them.
  *
- * The reasons are how every storefront works (help before you buy, nothing paid until it's
- * confirmed, WhatsApp before and after), never claims about the person: no credentials,
+ * The list is only facts from the storefront settings (where, languages, hours, WhatsApp),
+ * never claims about the person: no credentials,
  * experience or results unless the distributor has given them to us and they can be checked.
  *
  * Without a photo yet, a preview shows where it will go. A live page without one simply has
@@ -27,17 +27,17 @@ export function About() {
   const tel = telHref(sf);
   const framed = Boolean(d.photo) || sf.status === "preview";
   const receive = [sf.fulfilment.delivery && "delivery", sf.fulfilment.pickup && "collection"].filter(Boolean).join(" or ");
-  // Only what the distributor's own words above don't already say: where, in what language, when,
-  // and that nothing is paid until it's confirmed.
+  // Only what the distributor's own words above don't already say: where and how they deliver,
+  // in what language, when, and where to reach them.
   const reasons = [
     d.area && { title: `Based in ${d.area}`, body: receive ? `With ${receive}.` : "" },
     d.languages?.length && { title: `Chats in ${d.languages.join(" and ")}`, body: "" },
     d.hours && { title: "Usually replies", body: d.hours },
-    { title: "Nothing to pay upfront", body: `${d.firstName} confirms stock, delivery and the total first.` },
+    { title: "On WhatsApp", body: `Message ${d.firstName} with any question, before or after you order.` },
   ].filter(Boolean) as { title: string; body: string }[];
 
   return (
-    <section id="about" aria-labelledby="about-title" className="container-x scroll-mt-16 py-12 md:py-20">
+    <section id="about" aria-labelledby="about-title" className="container-x scroll-mt-16 py-16 md:py-24">
       <div
         className={clsx(
           "grid grid-cols-1 gap-10",

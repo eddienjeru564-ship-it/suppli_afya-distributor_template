@@ -7,7 +7,7 @@ test("the first screen says whose page it is, and offers both ways in", async ({
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Find the right wellness products for your goals.");
   const top = page.locator("#top");
   await expect(top.getByRole("button", { name: /Find my recommendations/ })).toBeVisible();
-  await expect(top.getByRole("link", { name: /Browse all \d+ products/ })).toBeVisible();
+  await expect(top.getByRole("link", { name: /Browse all products/ })).toBeVisible();
   // Placeholders are never passed off as facts: the preview says so, at the foot of the page.
   await expect(page.getByRole("contentinfo").getByText("Preview of Kate's page.")).toBeAttached();
   // Prices are on the page, not behind a message.
@@ -16,7 +16,7 @@ test("the first screen says whose page it is, and offers both ways in", async ({
 
 test("browsing: find a product, read about it and send the order to the distributor", async ({ page }) => {
   await page.goto("/");
-  await page.locator("#top").getByRole("link", { name: /Browse all \d+ products/ }).click();
+  await page.locator("#top").getByRole("link", { name: /Browse all products/ }).click();
   await page.getByPlaceholder("Search products").fill("probio");
   await page.locator("#products").getByRole("button", { name: /^Probio3, KES 3,900/ }).click();
 

@@ -20,11 +20,11 @@ export function Closing() {
         <div className="relative grid gap-8 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
           <div>
             <h2 id="closing-title" className="display-section max-w-[14ch]">
-              Still deciding? Ask {first}.
+              Not sure where to start?
             </h2>
             <p className="mt-4 max-w-[30rem] text-[1.02rem] leading-relaxed text-ink-2">
-              A question about a product, a price or delivery. {first} answers on WhatsApp, and there&apos;s no need to
-              order first.
+              Tell {first} what you&apos;re looking for, and get help understanding your options before you decide what to
+              buy.
             </p>
           </div>
           {/* Phones: full-width and stacked, so both are easy to reach and line up. */}

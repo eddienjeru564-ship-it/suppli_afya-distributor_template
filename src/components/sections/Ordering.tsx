@@ -44,7 +44,8 @@ export function Ordering() {
             How ordering works
           </h2>
           <p className="mt-4 max-w-[34rem] text-[1rem] leading-relaxed text-ink-2">
-            No account and no card details. The prices are {first}&apos;s own, in Kenyan shillings, for one pack.
+            No account needed. Order here or on WhatsApp, and {first} confirms stock, delivery and the final total before
+            you pay {first} directly. Prices are {first}&apos;s own, in Kenyan shillings, for one pack.
           </p>
         </Reveal>
 

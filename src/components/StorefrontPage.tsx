@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { About } from "@/components/sections/About";
+import { TrustStrip } from "@/components/sections/TrustStrip";
 import { Catalogue } from "@/components/sections/Catalogue";
 import { ChooseSection } from "@/components/sections/ChooseSection";
 import { Closing, Footer } from "@/components/sections/Closing";
@@ -20,11 +21,12 @@ import type { Storefront } from "@/storefront/types";
 /**
  * One distributor's storefront. The page reads top to bottom as one journey:
  *   the promise: the right products for your goals, two ways in
- *   → meet your distributor: the person you'd be buying from, before anything is asked of you
+ *   → a quiet line: an independent distributor, with personal help
  *   → what would you like help with? (the first step of the recommendations)
  *   → how it works, in three steps
  *   → the products, with prices
  *   → how ordering, delivery and payment work
+ *   → meet your distributor, once the customer knows what's on offer
  *   → a last, low-pressure "ask", then the disclaimers.
  * Overlays (selector, product, order) sit on top of the page rather than replacing it,
  * so nobody loses their place.
@@ -41,7 +43,7 @@ export function StorefrontPage({ sf }: { sf: Storefront }) {
             {/* Each boundary hydrates on its own, so a phone gets breaks between sections instead of
                 one long freeze, and a tap on the first screen is answered sooner. */}
             <Suspense>
-              <About />
+              <TrustStrip />
             </Suspense>
             <Suspense>
               <ChooseSection />
@@ -54,6 +56,9 @@ export function StorefrontPage({ sf }: { sf: Storefront }) {
             </Suspense>
             <Suspense>
               <Ordering />
+            </Suspense>
+            <Suspense>
+              <About />
             </Suspense>
             <Suspense>
               <Closing />
