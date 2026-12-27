@@ -14,7 +14,6 @@ import { TopBar } from "@/components/sections/TopBar";
 import { PageShell } from "@/components/store/PageShell";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { StorefrontProvider } from "@/components/store/StorefrontProvider";
-import { canPlaceOrders } from "@/storefront/order";
 import { themeCss } from "@/storefront/theme";
 import type { Storefront } from "@/storefront/types";
 
@@ -85,9 +84,10 @@ export function StorefrontPage({ sf }: { sf: Storefront }) {
 
 export function storefrontMetadata(sf: Storefront, path: string): Metadata {
   const d = sf.distributor;
-  const count = Object.keys(sf.catalogue.offers).length;
   const title = `${d.name} · Help choosing BF Suma products, with prices`;
-  const description = `Find the right wellness products for your goals. Answer a few simple questions and see what may suit you, with prices and the reasons why. Or browse ${count} products and order from ${d.firstName}${canPlaceOrders(sf) ? "" : " on WhatsApp"}.`;
+  // The same words as the hero, so a search result or a shared link says what the page says.
+  const description =
+    "Answer a few simple questions about your wellness goals. Get personalised recommendations from the BF Suma range, with clear pricing and why each product may be right for you.";
   return {
     title,
     description,
