@@ -18,6 +18,10 @@ const SITE_URL = publicUrl();
 const nextConfig: NextConfig = {
   // The database driver loads at runtime; keep it out of the bundle.
   serverExternalPackages: ["postgres"],
+  // The page's CSS (about 15 KB compressed) comes inside the HTML instead of as a separate file,
+  // so the first paint never waits on a second download, and a dropped one can't leave the page
+  // unstyled. Worth it on slow mobile data; the HTML is cached at the edge either way.
+  experimental: { inlineCss: true } as NextConfig["experimental"],
   env: SITE_URL ? { NEXT_PUBLIC_SITE_URL: SITE_URL } : {},
   async headers() {
     return [

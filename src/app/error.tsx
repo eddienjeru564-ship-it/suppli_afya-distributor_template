@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/Button";
 
-export default function ErrorPage({ reset }: { error: Error; reset: () => void }) {
+export default function ErrorPage() {
   return (
     <main className="container-x flex min-h-dvh flex-col items-start justify-center py-24">
       <p className="kicker">Something went wrong</p>
@@ -10,7 +10,7 @@ export default function ErrorPage({ reset }: { error: Error; reset: () => void }
       <p className="lede mt-5 max-w-md">
         It&apos;s usually the connection. Try again; anything in your order is saved on this phone.
       </p>
-      <Button variant="primary" size="lg" className="mt-8" onClick={reset}>
+      <Button variant="primary" size="lg" className="mt-8" onClick={() => window.location.reload()}>
         Try again
       </Button>
     </main>

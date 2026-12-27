@@ -16,6 +16,8 @@ const load = {
   message: () => import("@/components/whatsapp/MessageSheet").then((m) => m.MessageSheet),
 };
 const SelectorOverlay = dynamic(load.selector, { ssr: false });
+/** Start fetching the questions as soon as someone reaches for the button, so the tap opens them at once. */
+export const preloadSelector = () => void load.selector().catch(() => {});
 const ProductSheet = dynamic(load.product, { ssr: false });
 const OrderSheet = dynamic(load.order, { ssr: false });
 const MessageSheet = dynamic(load.message, { ssr: false });

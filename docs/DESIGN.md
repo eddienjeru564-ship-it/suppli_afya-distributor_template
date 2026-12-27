@@ -218,3 +218,10 @@ It steps aside for sheets, at the end of the page, and over the "Help me choose"
 something is in the order (the goal tiles are already the next step there).
 
 See `docs/REVIEW.md` for the screen-by-screen review behind these choices.
+
+## Loading on slow connections
+
+- The page's CSS comes inside the HTML (`experimental.inlineCss`), so the first paint never waits on a second download and a dropped one can't leave the page unstyled.
+- A thin bar along the top shows from 0.4 s until the page can be used, and after 12 s a "Still loading on a slow connection. Try again" note. Both are inline (`src/app/boot.ts`), so they work before anything else arrives.
+- If a page script fails to download before the page is ready, the page reloads itself once per tab.
+- "Find recommendations for me" in the hero is a real link to `?find`, so a tap before the scripts arrive still gets there. Reaching for it starts loading the questions.

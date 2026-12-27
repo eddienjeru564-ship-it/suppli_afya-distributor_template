@@ -5,7 +5,8 @@ import type { CSSProperties } from "react";
 import { Portrait } from "@/components/brand/Portrait";
 import { PackArt } from "@/components/product/PackArt";
 import { useStorefront } from "@/components/store/StorefrontProvider";
-import { Button } from "@/components/ui/Button";
+import { preloadSelector } from "@/components/Overlays";
+import { ButtonLink } from "@/components/ui/Button";
 import { Pin, WhatsAppIcon } from "@/components/ui/icons";
 import { ContactAction } from "@/components/whatsapp/ContactAction";
 import { askMessage } from "@/storefront/messages";
@@ -44,9 +45,25 @@ export function Hero() {
           <div {...rise(2)}>
             {/* Phones: the button, what it takes, then the quieter way in. Wider: side by side. */}
             <div className="mt-7 grid grid-cols-1 justify-items-center sm:mt-9 sm:grid-cols-[auto_auto] sm:items-center sm:justify-start sm:gap-x-8">
-              <Button variant="accent" size="lg" arrow onClick={() => openSelector()} className="w-full px-7 sm:w-auto">
+              {/* A real link to ?find: tapped before the page's scripts have arrived, it still opens the
+                  questions (the page reloads with them open). Once ready, it opens them in place. */}
+              <ButtonLink
+                href="?find"
+                role="button"
+                variant="accent"
+                size="lg"
+                arrow
+                onClick={(e) => {
+                  e.preventDefault();
+                  openSelector();
+                }}
+                onPointerEnter={preloadSelector}
+                onTouchStart={preloadSelector}
+                onFocus={preloadSelector}
+                className="w-full px-7 sm:w-auto"
+              >
                 Find recommendations for me
-              </Button>
+              </ButtonLink>
               <p className="mt-3 text-[0.84rem] text-ink-3 sm:order-last sm:col-span-2 sm:mt-4 sm:justify-self-start">
                 About 3 minutes · No account needed
               </p>

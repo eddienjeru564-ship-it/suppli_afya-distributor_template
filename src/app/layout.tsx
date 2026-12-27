@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Hanken_Grotesk } from "next/font/google";
 import localFont from "next/font/local";
 import { MotionProvider } from "@/components/ui/MotionProvider";
+import { BOOT_SCRIPT, BOOT_STYLE } from "./boot";
 import "./globals.css";
 
 /*
@@ -42,8 +43,25 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-KE" className={`${newsreader.variable} ${hanken.variable} antialiased`}>
+    <html lang="en-KE" className={`${newsreader.variable} ${hanken.variable} antialiased`} suppressHydrationWarning>
+      <head>
+        {/* Inline, so the loading bar and the retry work before anything else has downloaded. */}
+        <style dangerouslySetInnerHTML={{ __html: BOOT_STYLE }} />
+        <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
+        <noscript>
+          <style>{"#boot{display:none}"}</style>
+        </noscript>
+      </head>
       <body className="min-h-dvh">
+        <div id="boot" aria-hidden="true">
+          <span />
+        </div>
+        <p id="boot-slow" role="status">
+          Still loading on a slow connection.{" "}
+          <a href="#" id="boot-retry">
+            Try again
+          </a>
+        </p>
         <MotionProvider>{children}</MotionProvider>
       </body>
     </html>
