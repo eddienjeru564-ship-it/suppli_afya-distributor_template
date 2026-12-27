@@ -28,11 +28,11 @@ export function Ordering() {
   const steps = [
     { title: "Choose your products", body: "Add what you need to your order, or get recommendations first if you're not sure." },
     canPlaceOrders(sf)
-      ? { title: "Send your order", body: "Here, with your name and number, or on WhatsApp with everything already written." }
+      ? { title: "Send your order", body: "Right here, with your name and number. Or on WhatsApp, already written for you." }
       : { title: "Send your order", body: "It opens in WhatsApp with every product, price and your details already written." },
     {
       title: `${first} confirms, then you pay`,
-      body: `Once everything is agreed, you pay ${first}${receive ? ` and your order is ${receive}` : ""}.`,
+      body: `Stock, delivery and the final total come first. Then you pay by ${paymentPhrase(sf)}${receive ? `, and your order is ${receive}` : ""}.`,
     },
   ];
 
@@ -75,7 +75,7 @@ export function Ordering() {
           <InfoCard icon={<Wallet />} title="Payment">
             <p>
               {keepTogether(
-                `Pay ${first} directly, by ${paymentPhrase(sf)}.` +
+                `You pay ${first} directly, by ${paymentPhrase(sf)}, once your order is confirmed.` +
                   (sf.payment.mpesa
                     ? ` M-Pesa ${sf.payment.mpesa.kind === "till" ? "Till" : "Paybill"} ${sf.payment.mpesa.number}${sf.payment.mpesa.account ? `, account ${sf.payment.mpesa.account}` : ""}${sf.payment.mpesa.name ? ` (${sf.payment.mpesa.name})` : ""}.`
                     : ` ${first} sends the M-Pesa details with the confirmation.`),

@@ -85,7 +85,7 @@ function Interests() {
           What would you like help with?
         </h2>
         <p className="mt-4 max-w-[30rem] text-[1.02rem] leading-relaxed text-ink-2">
-          Pick what matters to you, and we&apos;ll only ask about those. Your recommendations come next.
+          Pick what matters to you, and we&apos;ll help you find the right products for your goals.
         </p>
         <p className="mt-6 hidden max-w-[30rem] items-start gap-2 text-[0.84rem] leading-snug text-ink-3 lg:flex">
           <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-moss" />
