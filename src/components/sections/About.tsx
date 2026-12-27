@@ -28,12 +28,11 @@ export function About() {
   const framed = Boolean(d.photo) || sf.status === "preview";
   const receive = [sf.fulfilment.delivery && "delivery", sf.fulfilment.pickup && "collection"].filter(Boolean).join(" or ");
   // Only what the distributor's own words above don't already say: where and how they deliver,
-  // in what language, when, and where to reach them.
+  // in what language and when. The buttons below are where to reach them.
   const reasons = [
     d.area && { title: `Based in ${d.area}`, body: receive ? `With ${receive}.` : "" },
     d.languages?.length && { title: `Chats in ${d.languages.join(" and ")}`, body: "" },
     d.hours && { title: "Usually replies", body: d.hours },
-    { title: "On WhatsApp", body: `Message ${d.firstName} with any question, before or after you order.` },
   ].filter(Boolean) as { title: string; body: string }[];
 
   return (
