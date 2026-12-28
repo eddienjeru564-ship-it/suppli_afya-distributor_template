@@ -13,7 +13,7 @@ import { Ordering } from "@/components/sections/Ordering";
 import { TopBar } from "@/components/sections/TopBar";
 import { PageShell } from "@/components/store/PageShell";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
-import { StorefrontProvider } from "@/components/store/StorefrontProvider";
+import { HydrationMark, StorefrontProvider } from "@/components/store/StorefrontProvider";
 import { themeCss } from "@/storefront/theme";
 import type { Storefront } from "@/storefront/types";
 
@@ -75,6 +75,7 @@ export function StorefrontPage({ sf }: { sf: Storefront }) {
         </Suspense>
         <Suspense>
           <Overlays />
+          <HydrationMark />
         </Suspense>
         <ScrollReveal />
       </StorefrontProvider>

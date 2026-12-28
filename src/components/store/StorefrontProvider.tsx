@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { GOALS_BY_ID, recommend, type Answers, type EngineResult, type GoalId } from "@/engine";
 import { cartReducer, priceCart, sanitiseCart, type CartItem, type PricedCart } from "@/storefront/cart";
 import { findListing } from "@/storefront/products";
@@ -64,6 +64,8 @@ interface Overlays {
 }
 
 interface StorefrontState {
+  /** Called once the whole page has hydrated: restores the order, answers and the link's sheet. */
+  markHydrated: () => void;
   sf: Storefront;
   ready: boolean;
   cart: CartItem[];
@@ -178,30 +180,37 @@ export function StorefrontProvider({ sf, children }: { sf: Storefront; children:
   const expectPop = useRef(false);
   const afterBack = useRef<(() => void)[]>([]);
 
-  // Restore everything once, after hydration. As a transition, so React finishes hydrating the
-  // rest of the page first: opening a sheet from a shared link (?p=, ?find) before that made it
-  // throw away the server's HTML and redraw the whole page (React error 418).
-  useEffect(() => {
-    /* eslint-disable react-hooks/set-state-in-effect -- one-time restore from storage and the URL */
-    startTransition(() => {
-      dispatch({ type: "replace", items: sanitiseCart(store.get("local", keys.cart)) });
-      const s = store.get<SelectorSession>("session", keys.session);
-      if (s?.answers && typeof s.currentId === "string") {
-        const preset = Array.isArray(s.preset) ? s.preset.filter((x): x is string => typeof x === "string") : undefined;
-        setSessionState({ answers: s.answers, currentId: s.currentId, ...(preset?.length ? { preset } : {}) });
-      }
-      const o = store.get<SelectorOutcome>("session", keys.outcome);
-      if (o?.answers && typeof o.salt === "string") setOutcomeState(o);
-      setSentOrderState(store.get<SentOrder>("local", keys.sent));
-      const url = readOverlays(sf);
-      setOverlays({ selector: url.selector, product: url.product, order: url.order });
-      if (url.selector && url.goal && !s) {
-        setSessionState({ answers: { goals: [url.goal] }, currentId: "disclaimer" });
-      }
-      setReady(true);
-    });
-    /* eslint-enable react-hooks/set-state-in-effect */
+  /*
+   * Restore everything once: the order, the answers, and any sheet the link asks for (?p=, ?find).
+   * Not on mount: the page's sections hydrate one by one (StorefrontPage), and changing what they
+   * show before they've hydrated makes React discard the server's HTML and redraw them (React
+   * error 418). The last section calls this (HydrationMark) once everything above it is done; the
+   * timer is only a safety net in case it never does.
+   */
+  const restored = useRef(false);
+  const restore = useCallback(() => {
+    if (restored.current) return;
+    restored.current = true;
+    dispatch({ type: "replace", items: sanitiseCart(store.get("local", keys.cart)) });
+    const s = store.get<SelectorSession>("session", keys.session);
+    if (s?.answers && typeof s.currentId === "string") {
+      const preset = Array.isArray(s.preset) ? s.preset.filter((x): x is string => typeof x === "string") : undefined;
+      setSessionState({ answers: s.answers, currentId: s.currentId, ...(preset?.length ? { preset } : {}) });
+    }
+    const o = store.get<SelectorOutcome>("session", keys.outcome);
+    if (o?.answers && typeof o.salt === "string") setOutcomeState(o);
+    setSentOrderState(store.get<SentOrder>("local", keys.sent));
+    const url = readOverlays(sf);
+    setOverlays({ selector: url.selector, product: url.product, order: url.order });
+    if (url.selector && url.goal && !s) {
+      setSessionState({ answers: { goals: [url.goal] }, currentId: "disclaimer" });
+    }
+    setReady(true);
   }, [keys, sf]);
+  useEffect(() => {
+    const t = setTimeout(restore, 4000);
+    return () => clearTimeout(t);
+  }, [restore]);
 
   useEffect(() => {
     if (ready) store.set("local", keys.cart, cart.length ? cart : null);
@@ -401,7 +410,15 @@ export function StorefrontProvider({ sf, children }: { sf: Storefront; children:
     setSentOrder,
     toast,
     notify,
+    markHydrated: restore,
   };
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+/** Rendered in the page's last section: by the time its effect runs, every section above it has hydrated. */
+export function HydrationMark() {
+  const { markHydrated } = useStorefront();
+  useEffect(markHydrated, [markHydrated]);
+  return null;
 }
