@@ -4,25 +4,22 @@ import clsx from "clsx";
 import type { ReactNode } from "react";
 import { paymentPhrase } from "@/components/sections/Ordering";
 import { useStorefront } from "@/components/store/StorefrontProvider";
-import { Shield, Truck, Wallet } from "@/components/ui/icons";
+import { Shield, Wallet } from "@/components/ui/icons";
 import { keepTogether } from "@/components/ui/KeepTogether";
 
 /**
- * Reassurance where the decision is made, in the order people worry about it: is anything paid
- * now, how do I pay, how does it reach me. Every line comes from the storefront's own settings.
+ * Reassurance where the decision is made, in two lines: nothing is paid until the distributor
+ * confirms, and how you pay. Every line comes from the storefront's own settings.
  */
 export function TrustList({ className }: { className?: string }) {
   const { sf } = useStorefront();
   const first = sf.distributor.firstName;
   const payBy = paymentPhrase(sf);
   const { delivery, pickup } = sf.fulfilment;
+  const handover = delivery ? "delivery" : pickup ? "collection" : null;
   const points = [
-    { icon: <Shield className="h-4 w-4" />, text: `${first} confirms stock and the total before you pay` },
+    { icon: <Shield className="h-4 w-4" />, text: `${first} confirms stock, ${handover ? `${handover}, ` : ""}and total before you pay` },
     payBy && { icon: <Wallet className="h-4 w-4" />, text: `Pay by ${payBy}` },
-    (delivery || pickup) && {
-      icon: <Truck className="h-4 w-4" />,
-      text: delivery && pickup ? "Delivery or collection, agreed with you first" : delivery ? "Delivered to you, cost agreed first" : `Collect: ${pickup!.label}`,
-    },
   ].filter(Boolean) as { icon: ReactNode; text: string }[];
 
   return (
