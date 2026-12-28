@@ -1,12 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { useStorefront } from "@/components/store/StorefrontProvider";
-import { Truck, Wallet } from "@/components/ui/icons";
-import { keepTogether } from "@/components/ui/KeepTogether";
 import { Reveal } from "@/components/ui/Reveal";
 import { Steps } from "@/components/ui/Steps";
-import { PAYMENT_LABEL, canPlaceOrders, deliveryFeeLabel } from "@/storefront/order";
+import { PAYMENT_LABEL, canPlaceOrders } from "@/storefront/order";
 import type { Storefront } from "@/storefront/types";
 
 export function paymentPhrase(sf: Storefront): string {
@@ -15,24 +12,27 @@ export function paymentPhrase(sf: Storefront): string {
 }
 
 /**
- * Trust, answered in the order people worry about it: what happens after I tap order,
- * how does it reach me, how do I pay, are these the real prices.
+ * How ordering works, in three steps and nothing else: what you do, how it reaches the
+ * distributor, and what happens before any money moves. Delivery areas and fees are in the
+ * order sheet, where they're chosen, rather than repeated here.
  */
 export function Ordering() {
   const { sf } = useStorefront();
   const first = sf.distributor.firstName;
-  const delivery = sf.fulfilment.delivery;
-  const pickup = sf.fulfilment.pickup;
-  const receive = [delivery && "delivered", pickup && "collected"].filter(Boolean).join(" or ");
+  const m = sf.payment.mpesa;
+  const till = m ? ` (${m.kind === "till" ? "Till" : "Paybill"} ${m.number})` : "";
 
   const steps = [
-    { title: "Choose your products", body: "Add what you need to your order, or get recommendations first if you're not sure." },
-    canPlaceOrders(sf)
-      ? { title: "Send your order", body: "Right here, with your name and number. Or on WhatsApp, already written for you." }
-      : { title: "Send your order", body: "It opens in WhatsApp with every product, price and your details already written." },
+    { title: "Choose your products", body: "Add what you need, or get recommendations first if you're not sure where to start." },
+    {
+      title: "Send it on WhatsApp",
+      body:
+        `Your order opens already written, every product and price, so one tap sends it and ${first} replies in the same chat.` +
+        (canPlaceOrders(sf) ? " You can also send it from this page." : ""),
+    },
     {
       title: `${first} confirms, then you pay`,
-      body: `Stock, delivery and the final total come first. Then you pay by ${paymentPhrase(sf)}${receive ? `, and your order is ${receive}` : ""}.`,
+      body: `${first} checks stock, delivery and your total with you first. Then you pay by ${paymentPhrase(sf).replace("M-Pesa", `M-Pesa${till}`)}. Nobody here will ask for your M-Pesa PIN.`,
     },
   ];
 
@@ -44,59 +44,12 @@ export function Ordering() {
             Getting your products is simple.
           </h2>
           <p className="mt-4 max-w-[34rem] text-[1rem] leading-relaxed text-ink-2">
-            No account needed. Order here or on WhatsApp. {first} confirms availability, delivery and the final total before
-            you pay.
+            No account needed, and nothing to pay until {first} has confirmed your order.
           </p>
         </Reveal>
 
         <Steps steps={steps} className="mt-10 sm:mt-12" />
-
-        <div className="mt-12 grid grid-cols-1 gap-3 md:mt-14 md:grid-cols-2 md:gap-4">
-          <InfoCard icon={<Truck />} title={delivery ? "Delivery" : "Collection"}>
-            <ul className="grid gap-2">
-              {delivery?.areas.map((a) => (
-                <li key={a.id} className="flex items-baseline justify-between gap-3">
-                  <span className="text-ink">{a.label}</span>
-                  <span className="price shrink-0 text-right text-[0.88rem] text-ink-3">
-                    {deliveryFeeLabel(a.fee)}
-                    {a.time ? ` · ${a.time}` : ""}
-                  </span>
-                </li>
-              ))}
-              {pickup && (
-                <li className="flex items-baseline justify-between gap-3">
-                  <span className="text-ink">{pickup.label}</span>
-                  <span className="shrink-0 text-right text-[0.88rem] text-ink-3">{pickup.detail ?? "Free"}</span>
-                </li>
-              )}
-            </ul>
-            {delivery?.note && <p className="mt-3 text-[0.88rem] text-ink-3">{delivery.note}</p>}
-          </InfoCard>
-          <InfoCard icon={<Wallet />} title="Payment">
-            <p>
-              {keepTogether(
-                `You pay ${first} directly, by ${paymentPhrase(sf)}, once your order is confirmed.` +
-                  (sf.payment.mpesa
-                    ? ` M-Pesa ${sf.payment.mpesa.kind === "till" ? "Till" : "Paybill"} ${sf.payment.mpesa.number}${sf.payment.mpesa.account ? `, account ${sf.payment.mpesa.account}` : ""}${sf.payment.mpesa.name ? ` (${sf.payment.mpesa.name})` : ""}.`
-                    : ` ${first} sends the M-Pesa details with the confirmation.`),
-              )}
-            </p>
-            <p className="mt-3 text-[0.88rem] text-ink-3">{keepTogether("This page never asks for a card number or an M-Pesa PIN.")}</p>
-          </InfoCard>
-        </div>
       </div>
     </section>
-  );
-}
-
-function InfoCard({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
-  return (
-    <div className="reveal-card rounded-card bg-canvas p-5 text-[0.95rem] leading-relaxed text-ink-2 ring-1 ring-ink/[0.07] md:p-6">
-      <div className="mb-3 flex items-center gap-2.5 text-ink">
-        <span className="grid h-9 w-9 place-items-center rounded-full bg-sage-soft text-moss">{icon}</span>
-        <h3 className="text-[1.05rem] font-semibold leading-snug">{title}</h3>
-      </div>
-      {children}
-    </div>
   );
 }
