@@ -207,7 +207,7 @@ export function Results({
                 <h2 id="habits-title" className="font-display text-[1.5rem] leading-tight text-ink">
                   Small changes that help
                 </h2>
-                <p className="mt-1 text-[0.92rem] text-ink-2">Free, and they make everything else work better.</p>
+                <p className="mt-1 text-[0.92rem] text-ink-2">They cost nothing, and they&apos;re worth starting whatever you decide to buy.</p>
                 <ol className="mt-5 grid gap-x-8 gap-y-4 sm:grid-cols-2">
                   {result.habits.map((h, i) => (
                     <li key={h.id} className="flex gap-3">
@@ -839,7 +839,7 @@ function Handoff({ result, answers }: { result: EngineResult; answers: Answers }
       </div>
       <p className="mt-2 max-w-[34rem] text-[0.78rem] leading-snug text-ink-3">
         {recorded
-          ? `Sending shares your answers and suggestions with ${d.firstName}, in WhatsApp and in ${d.firstName}'s Suppli Afya workspace.`
+          ? `Sending this shares your answers and suggestions with ${d.firstName}, on WhatsApp and in ${d.firstName}'s Suppli Afya workspace.`
           : "This opens WhatsApp with the message written. Nothing is sent until you press send there."}
       </p>
       <AnimatePresence initial={false}>
