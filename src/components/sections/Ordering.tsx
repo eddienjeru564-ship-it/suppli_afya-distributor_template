@@ -3,7 +3,7 @@
 import { useStorefront } from "@/components/store/StorefrontProvider";
 import { Reveal } from "@/components/ui/Reveal";
 import { Steps } from "@/components/ui/Steps";
-import { PAYMENT_LABEL, canPlaceOrders } from "@/storefront/order";
+import { PAYMENT_LABEL } from "@/storefront/order";
 import type { Storefront } from "@/storefront/types";
 
 export function paymentPhrase(sf: Storefront): string {
@@ -27,8 +27,7 @@ export function Ordering() {
     {
       title: "Send it on WhatsApp",
       body:
-        `Your order opens already written, every product and price, so one tap sends it and ${first} replies in the same chat.` +
-        (canPlaceOrders(sf) ? " You can also send it from this page." : ""),
+        `Your order opens in WhatsApp already written, with every product and price. One tap sends it, and ${first} replies in the same chat.`,
     },
     {
       title: `${first} confirms, then you pay`,

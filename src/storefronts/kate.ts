@@ -26,7 +26,7 @@ export const kate: Storefront = {
     photo: null, // PLACEHOLDER: a real photo of Kate, e.g. { src: "/storefronts/kate.jpg", alt: "Kate Cromuel" }
     intro:
       // PLACEHOLDER: Kate's own words. Keep it to one or two sentences, and about the customer.
-      "I'd rather you buy the one product that fits than five you don't need. Tell me what you're looking for and I'll help you choose, and I'm on WhatsApp for any question before or after you order.",
+      "I'd rather you buy the one product that fits than five you don't need. Tell me what you're looking for and I'll help you choose. I'm on WhatsApp for any question, before or after you order.",
     area: "Nairobi", // PLACEHOLDER
     languages: ["English", "Kiswahili", "French"], // PLACEHOLDER
     hours: null, // PLACEHOLDER: e.g. "Monday to Saturday, 8am to 7pm"

@@ -23,8 +23,7 @@ export function Closing() {
               Not sure where to start?
             </h2>
             <p className="mt-4 max-w-[30rem] text-[1.02rem] leading-relaxed text-ink-2">
-              Tell {first} what you&apos;re looking for, and get help understanding your options before you decide what to
-              buy.
+              Tell {first} what you&apos;re looking for, and weigh up your options together before you buy anything.
             </p>
           </div>
           {/* Phones: full-width and stacked, so both are easy to reach and line up. */}
