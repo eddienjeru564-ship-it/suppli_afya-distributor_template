@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
+import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { GOALS_BY_ID, recommend, type Answers, type EngineResult, type GoalId } from "@/engine";
 import { cartReducer, priceCart, sanitiseCart, type CartItem, type PricedCart } from "@/storefront/cart";
 import { findListing } from "@/storefront/products";
@@ -178,24 +178,28 @@ export function StorefrontProvider({ sf, children }: { sf: Storefront; children:
   const expectPop = useRef(false);
   const afterBack = useRef<(() => void)[]>([]);
 
-  // Restore everything once, after hydration.
+  // Restore everything once, after hydration. As a transition, so React finishes hydrating the
+  // rest of the page first: opening a sheet from a shared link (?p=, ?find) before that made it
+  // throw away the server's HTML and redraw the whole page (React error 418).
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect -- one-time restore from storage and the URL */
-    dispatch({ type: "replace", items: sanitiseCart(store.get("local", keys.cart)) });
-    const s = store.get<SelectorSession>("session", keys.session);
-    if (s?.answers && typeof s.currentId === "string") {
-      const preset = Array.isArray(s.preset) ? s.preset.filter((x): x is string => typeof x === "string") : undefined;
-      setSessionState({ answers: s.answers, currentId: s.currentId, ...(preset?.length ? { preset } : {}) });
-    }
-    const o = store.get<SelectorOutcome>("session", keys.outcome);
-    if (o?.answers && typeof o.salt === "string") setOutcomeState(o);
-    setSentOrderState(store.get<SentOrder>("local", keys.sent));
-    const url = readOverlays(sf);
-    setOverlays({ selector: url.selector, product: url.product, order: url.order });
-    if (url.selector && url.goal && !s) {
-      setSessionState({ answers: { goals: [url.goal] }, currentId: "disclaimer" });
-    }
-    setReady(true);
+    startTransition(() => {
+      dispatch({ type: "replace", items: sanitiseCart(store.get("local", keys.cart)) });
+      const s = store.get<SelectorSession>("session", keys.session);
+      if (s?.answers && typeof s.currentId === "string") {
+        const preset = Array.isArray(s.preset) ? s.preset.filter((x): x is string => typeof x === "string") : undefined;
+        setSessionState({ answers: s.answers, currentId: s.currentId, ...(preset?.length ? { preset } : {}) });
+      }
+      const o = store.get<SelectorOutcome>("session", keys.outcome);
+      if (o?.answers && typeof o.salt === "string") setOutcomeState(o);
+      setSentOrderState(store.get<SentOrder>("local", keys.sent));
+      const url = readOverlays(sf);
+      setOverlays({ selector: url.selector, product: url.product, order: url.order });
+      if (url.selector && url.goal && !s) {
+        setSessionState({ answers: { goals: [url.goal] }, currentId: "disclaimer" });
+      }
+      setReady(true);
+    });
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [keys, sf]);
 

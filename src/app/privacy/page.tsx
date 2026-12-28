@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PoweredBy } from "@/components/brand/PoweredBy";
 
-export const metadata: Metadata = { title: "Privacy", robots: { index: false } };
+export const metadata: Metadata = { title: "Privacy · Suppli Afya", robots: { index: false } };
 
 /*
  * DRAFT. A plain-language summary of how a distributor's storefront handles information.
