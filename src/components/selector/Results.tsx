@@ -773,6 +773,38 @@ function PlanBar({ s, hidden }: { s: PricedSuggestions | null; hidden: boolean }
   );
 }
 
+/**
+ * For a customer who decides with someone at home: the suggested products, by name only (never
+ * their answers), and a link to the page so the other person can do it too. Opens WhatsApp
+ * without a number, so the customer picks who it goes to.
+ */
+function SharePlan({ result, distributorFirstName }: { result: EngineResult; distributorFirstName: string }) {
+  const [origin, setOrigin] = useState("");
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the page's own address, known only in the browser
+    setOrigin(window.location.origin);
+  }, []);
+  const names = result.core.map((c) => c.product.name);
+  if (!names.length || !origin) return null;
+  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  const text = `I did a short check on ${distributorFirstName}'s page and these were suggested for me: ${list}. Have a look, and you can do it for yourself too: ${origin}`;
+  return (
+    <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-ink/[0.08] pt-4">
+      <p className="min-w-0 flex-1 text-[0.9rem] leading-snug text-ink-2">
+        Deciding with someone at home? Send them the plan. Only the product names go, not your answers.
+      </p>
+      <a
+        href={`https://wa.me/?text=${encodeURIComponent(text)}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-[0.9rem] font-semibold text-ink ring-1 ring-ink/15 hover:ring-ink/35"
+      >
+        <WhatsAppIcon className="h-4 w-4 text-wa-deep" /> Send to someone
+      </a>
+    </div>
+  );
+}
+
 /** Suppli Afya prepares the context; the distributor takes over the conversation. */
 function Handoff({ result, answers }: { result: EngineResult; answers: Answers }) {
   const { sf } = useStorefront();
@@ -842,6 +874,7 @@ function Handoff({ result, answers }: { result: EngineResult; answers: Answers }
           ? `Sending this shares your answers and suggestions with ${d.firstName}, on WhatsApp and in ${d.firstName}'s Suppli Afya workspace.`
           : "This opens WhatsApp with the message written. Nothing is sent until you press send there."}
       </p>
+      <SharePlan result={result} distributorFirstName={d.firstName} />
       <AnimatePresence initial={false}>
         {preview && (
           <m.div
