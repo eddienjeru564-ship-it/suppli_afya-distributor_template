@@ -36,7 +36,7 @@ export function MessageSheet() {
         {message && <ChatPreview message={message.text} to={sf.distributor.name} className="mt-4" />}
         <div className="mt-4 flex gap-2">
           <Button variant="outline" size="sm" onClick={copy}>
-            {copied ? <Check /> : <Copy />} {copied ? "Copied" : "Copy message"}
+            {copied ? <Check className="copied-pop" /> : <Copy />} {copied ? "Copied" : "Copy message"}
           </Button>
           <Button variant="ghost" size="sm" onClick={() => showMessage(null)}>
             Done

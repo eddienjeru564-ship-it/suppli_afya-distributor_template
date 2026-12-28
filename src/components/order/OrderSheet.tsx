@@ -538,7 +538,7 @@ function Sent({ order, onAgain }: { order: SentOrder; onAgain: () => void }) {
         transition={{ type: "spring", stiffness: 380, damping: 22 }}
         className="grid h-14 w-14 place-items-center rounded-full bg-accent text-on-accent"
       >
-        <Check className="h-6 w-6" />
+        <Check className="draw-tick h-6 w-6" />
       </m.div>
       {order.via === "placed" ? (
         <>
@@ -592,7 +592,7 @@ function Sent({ order, onAgain }: { order: SentOrder; onAgain: () => void }) {
               <WhatsAppIcon className="text-[#1faa59]" /> Message {first}
             </Button>
             <Button variant="outline" onClick={copy}>
-              {copied ? <Check /> : <Copy />} {copied ? "Copied" : "Copy order"}
+              {copied ? <Check className="copied-pop" /> : <Copy />} {copied ? "Copied" : "Copy order"}
             </Button>
           </div>
         </div>
@@ -603,7 +603,7 @@ function Sent({ order, onAgain }: { order: SentOrder; onAgain: () => void }) {
           </Button>
           <div className="grid grid-cols-2 gap-2.5">
             <Button variant="outline" onClick={copy}>
-              {copied ? <Check /> : <Copy />} {copied ? "Copied" : "Copy order"}
+              {copied ? <Check className="copied-pop" /> : <Copy />} {copied ? "Copied" : "Copy order"}
             </Button>
             <Button variant="outline" onClick={() => close("order")}>
               Done
