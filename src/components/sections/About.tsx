@@ -3,10 +3,9 @@
 import clsx from "clsx";
 import { useStorefront } from "@/components/store/StorefrontProvider";
 import { ButtonLink } from "@/components/ui/Button";
-import { Check, Phone, WhatsAppIcon } from "@/components/ui/icons";
+import { Check, Phone } from "@/components/ui/icons";
 import { Reveal } from "@/components/ui/Reveal";
-import { ContactAction } from "@/components/whatsapp/ContactAction";
-import { askMessage, telHref } from "@/storefront/messages";
+import { telHref } from "@/storefront/messages";
 import type { DistributorProfile } from "@/storefront/types";
 
 /**
@@ -31,7 +30,7 @@ export function About() {
   // in what language and when. The buttons below are where to reach them.
   const reasons = [
     d.area && { title: `Based in ${d.area}`, body: receive ? `${receive.charAt(0).toUpperCase()}${receive.slice(1)} available.` : "" },
-    d.languages?.length && { title: `Chats in ${d.languages.join(" and ")}`, body: "" },
+    d.languages?.length && { title: `Chats in ${listOf(d.languages)}`, body: "" },
     d.hours && { title: "Usually replies", body: d.hours },
   ].filter(Boolean) as { title: string; body: string }[];
 
@@ -80,16 +79,15 @@ export function About() {
             ))}
           </ul>
 
-          <div className="mt-7 flex flex-wrap gap-2.5">
-            <ContactAction text={askMessage(sf)} size="lg">
-              <WhatsAppIcon /> Message {d.firstName}
-            </ContactAction>
-            {tel && (
+          {/* No WhatsApp button here: the closing section, just below, asks for that, and the top bar
+              always has it. A second green button a scroll apart only repeated it. */}
+          {tel && (
+            <div className="mt-7 flex flex-wrap gap-2.5">
               <ButtonLink href={tel} variant="outline" size="lg">
                 <Phone /> Call
               </ButtonLink>
-            )}
-          </div>
+            </div>
+          )}
         </Reveal>
       </div>
     </section>
@@ -123,4 +121,9 @@ function Photo({ distributor: d, className, small }: { distributor: DistributorP
       )}
     </div>
   );
+}
+
+/** "English", "English and Kiswahili", "English, Kiswahili and French". */
+function listOf(items: string[]) {
+  return items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}` : items[0];
 }

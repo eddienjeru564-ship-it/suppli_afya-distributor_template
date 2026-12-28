@@ -28,7 +28,7 @@ export const kate: Storefront = {
       // PLACEHOLDER: Kate's own words. Keep it to one or two sentences, and about the customer.
       "I'd rather you buy the one product that fits than five you don't need. Tell me what you're looking for and I'll help you choose, and I'm on WhatsApp for any question before or after you order.",
     area: "Nairobi", // PLACEHOLDER
-    languages: ["English", "Kiswahili"], // PLACEHOLDER
+    languages: ["English", "Kiswahili", "French"], // PLACEHOLDER
     hours: null, // PLACEHOLDER: e.g. "Monday to Saturday, 8am to 7pm"
     whatsapp: null, // PLACEHOLDER: Kate's WhatsApp number, e.g. "2547XXXXXXXX". null keeps the page in preview.
     phone: null,
