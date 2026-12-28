@@ -203,7 +203,7 @@ customer: no ratings, no counts of other buyers, no deadlines, no "limited stock
 once the plan card has scrolled away (never both at once); once the plan is in the order it becomes
 "N items in your order · Review order". Adding the plan only adds what isn't in the order yet.
 
-The pieces are in `src/storefront/plan.ts` (tested): the arrangement by goal, "You told us",
+The pieces are in `src/storefront/plan.ts` (tested): the arrangement by goal, "You told us" (kept, not shown: the reasons say it in full),
 the answer count and the cost a day (price over the pack's usual length, to the nearest 10).
 
 A suggestion that isn't on the distributor's price list stays in the result with "Ask" instead of a

@@ -16,7 +16,7 @@ import { ChatPreview } from "@/components/whatsapp/ChatPreview";
 import { ContactAction } from "@/components/whatsapp/ContactAction";
 import { askMessage, goalMessage } from "@/storefront/messages";
 import { kes } from "@/storefront/money";
-import { answeredCount, goalLabel, perDay, planView, youSaid, type GoalBlock, type LeftOut, type PlanView } from "@/storefront/plan";
+import { answeredCount, goalLabel, perDay, planView, type GoalBlock, type LeftOut, type PlanView } from "@/storefront/plan";
 import { FORMAT_LABEL, packOf, shortName, supplyShort } from "@/storefront/products";
 import { priceSuggestions, type PricedSuggestions, type Suggestion } from "@/storefront/suggestions";
 
@@ -41,7 +41,7 @@ function Appear({ children, i = 0, className }: { children: ReactNode; i?: numbe
  *   1. the plan as one offer ("Your plan"): packs, prices, total, one action,
  *      a smaller way to start, and what happens next (nothing is paid now);
  *   2. the proof it's theirs: how many of their answers it was built from, every product checked,
- *      what was left out, and under each goal the words they chose;
+ *      what was left out, and why;
  *   3. one goal at a time, each product with why it fits, every caution, and what it costs a day.
  * Nothing is invented: no ratings, no counts of other buyers, no deadlines. The engine's words are
  * used as they are.
@@ -156,7 +156,7 @@ export function Results({
             <div className="mt-12 grid gap-12">
               {view.goals.map((b) => (
                 <Appear key={b.goal} i={step++}>
-                  <GoalSection block={b} total={view.goals.length} said={youSaid(b.goal, answers)} />
+                  <GoalSection block={b} total={view.goals.length} />
                 </Appear>
               ))}
               {view.extraPicks.length > 0 && (
@@ -270,7 +270,7 @@ function Group({ title, note, children }: { title: string; note?: string; childr
 }
 
 /** One goal: its number and name, then the answer: a product, a pointer, or why nothing suits. */
-function GoalSection({ block: b, total, said }: { block: GoalBlock; total: number; said: string[] }) {
+function GoalSection({ block: b, total }: { block: GoalBlock; total: number }) {
   const { sf } = useStorefront();
   const first = sf.distributor.firstName;
   const id = `goal-${b.goal}`;
@@ -287,21 +287,10 @@ function GoalSection({ block: b, total, said }: { block: GoalBlock; total: numbe
           </h2>
         </div>
       </div>
-      {/* Their own words, so the answer below reads as theirs. */}
-      {said.length > 0 && (
-        <ul aria-label="You told us" className="mt-3 flex flex-wrap items-center gap-1.5 text-[0.8rem]">
-          <li aria-hidden className="mr-0.5 text-ink-3">
-            You told us
-          </li>
-          {said.map((x) => (
-            <li key={x} className="rounded-full bg-sage-soft px-2.5 py-1 font-medium leading-tight text-moss">
-              {x}
-            </li>
-          ))}
-        </ul>
-      )}
+      {/* No "You told us" chips: bare answers ("About a week") read as noise out of context. The
+          reasons in each card already say what they told us, in a full sentence. */}
 
-      <div className="mt-4 grid gap-3">
+      <div className="mt-5 grid gap-3">
         {b.picks.map((x) => (
           <SuggestionCard key={x.rec.product.id} s={x} goal={b.goal} />
         ))}
