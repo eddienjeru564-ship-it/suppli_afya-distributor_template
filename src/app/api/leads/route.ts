@@ -1,4 +1,5 @@
 import type { Answers } from "@/engine";
+import { guard } from "@/server/guard";
 import { storefrontBySlug } from "@/storefronts";
 
 /**
@@ -8,6 +9,8 @@ import { storefrontBySlug } from "@/storefronts";
  * health check link uses: it recomputes the plan on the server and files the prospect.
  */
 export async function POST(req: Request) {
+  const stop = guard(req, { name: "leads", max: 30, windowMs: 10 * 60_000, maxBytes: 32_000 });
+  if (stop) return stop;
   const body = (await req.json().catch(() => null)) as { slug?: unknown; answers?: unknown; ref?: unknown; phone?: unknown } | null;
   if (!body || typeof body.slug !== "string" || !body.answers || typeof body.answers !== "object" || Array.isArray(body.answers))
     return Response.json({ ok: false }, { status: 400 });

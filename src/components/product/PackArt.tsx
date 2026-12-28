@@ -1,8 +1,8 @@
 import clsx from "clsx";
-import Image from "next/image";
 import type { CSSProperties } from "react";
 import type { Product, ProductLine } from "@/engine";
 import photos from "@/storefront/product-photos.json";
+import { PackPhoto } from "./PackPhoto";
 
 /**
  * How a product appears: its official photo when we have one (see assets/products/README.md),
@@ -76,6 +76,29 @@ export function PackArt({
   const photo = PHOTOS[product.id];
   const shape = SHAPE[product.format];
   const style = { "--tone": tone } as CSSProperties;
+  const drawn = (
+          <>
+            <div
+              className={clsx(
+                "absolute inset-x-0 mx-auto h-[5cqmin] w-[62cqmin] rounded-[50%] bg-[radial-gradient(closest-side,rgb(28_26_23/0.22),transparent)] blur-[1px]",
+                center ? "bottom-[calc(50%-34cqmin)]" : "bottom-[10%]",
+              )}
+            />
+            {/* Drawn packs fill small stages a little more, so a thumbnail isn't mostly white. */}
+            <div
+              className={clsx(
+                "absolute inset-x-0 flex justify-center @max-[9rem]:origin-bottom @max-[9rem]:scale-[1.3]",
+                center ? "bottom-[calc(50%-31.5cqmin)]" : "bottom-[12.5%]",
+                packClassName,
+              )}
+            >
+              {shape === "bottle" && <Bottle product={product} label={printed} />}
+              {shape === "box" && <Box product={product} label={printed} />}
+              {shape === "pump" && <Pump product={product} label={printed} />}
+              {shape === "jar" && <Jar product={product} label={printed} />}
+            </div>
+          </>
+  );
   return (
     <div
       aria-hidden
@@ -85,37 +108,15 @@ export function PackArt({
       {photo ? (
         // The margin is a share of the stage, a little tighter on thumbnails so small packs stay legible.
         <div className={clsx("absolute inset-[7%] @max-[9rem]:inset-[5%]", packClassName)}>
-          <Image
+          <PackPhoto
             src={thumb ? photo.small : photo.src}
-            alt=""
-            fill
-            {...(eager ? { loading: "eager" as const, fetchPriority: "high" as const } : {})}
+            eager={eager}
             sizes={sizes ?? (thumb ? "96px" : "(min-width: 1024px) 32rem, 90vw")}
-            className="object-contain"
+            fallback={drawn}
           />
         </div>
       ) : (
-        <>
-          <div
-            className={clsx(
-              "absolute inset-x-0 mx-auto h-[5cqmin] w-[62cqmin] rounded-[50%] bg-[radial-gradient(closest-side,rgb(28_26_23/0.22),transparent)] blur-[1px]",
-              center ? "bottom-[calc(50%-34cqmin)]" : "bottom-[10%]",
-            )}
-          />
-          {/* Drawn packs fill small stages a little more, so a thumbnail isn't mostly white. */}
-          <div
-            className={clsx(
-              "absolute inset-x-0 flex justify-center @max-[9rem]:origin-bottom @max-[9rem]:scale-[1.3]",
-              center ? "bottom-[calc(50%-31.5cqmin)]" : "bottom-[12.5%]",
-              packClassName,
-            )}
-          >
-            {shape === "bottle" && <Bottle product={product} label={printed} />}
-            {shape === "box" && <Box product={product} label={printed} />}
-            {shape === "pump" && <Pump product={product} label={printed} />}
-            {shape === "jar" && <Jar product={product} label={printed} />}
-          </div>
-        </>
+        drawn
       )}
     </div>
   );

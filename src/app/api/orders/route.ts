@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import { db } from "@/server/db";
+import { guard } from "@/server/guard";
 import { portalConfig, queueOrder, retryPending, sendToPortal } from "@/server/portal";
 import { sanitiseCart } from "@/storefront/cart";
 import {
@@ -31,6 +32,9 @@ import { storefrontBySlug } from "@/storefronts";
  * sent twice still appears once. When ORDER_WEBHOOK_URL is set, live orders are also posted there.
  */
 export async function POST(req: Request) {
+  // A real order is a few kilobytes; a customer places a handful at most.
+  const stop = guard(req, { name: "orders", max: 20, windowMs: 10 * 60_000, maxBytes: 32_000 });
+  if (stop) return stop;
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body || typeof body.slug !== "string") return Response.json({ ok: false, error: "Bad request" }, { status: 400 });
   const sf = storefrontBySlug(body.slug);
