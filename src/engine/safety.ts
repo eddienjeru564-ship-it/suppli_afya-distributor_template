@@ -69,8 +69,8 @@ export function checkProduct(product: Product, p: Profile): SafetyVerdict {
   if (t.immuneActive && hasCond(p, "cancer"))
     cautions.push("If you're having cancer treatment, your oncologist should approve this first.");
   if (t.caffeine && hasCond(p, "ulcers")) cautions.push("Drinks with caffeine can irritate stomach ulcers. Have it with food, or skip it.");
-  // Every coffee, whatever the answers. Replaces a note that only showed with poor sleep.
-  if (product.format === "coffee") cautions.push(COFFEE_NOTE);
+  // Every coffee and Relivin Tea (green tea), whatever the answers. Replaces a note that only showed with poor sleep.
+  if (t.caffeine) cautions.push(CAFFEINE_NOTE);
   const watchingSugar =
     hasCond(p, "diabetes") ||
     p.goals.includes("blood_sugar") ||
@@ -78,14 +78,17 @@ export function checkProduct(product: Product, p: Profile): SafetyVerdict {
     (p.signals.energy_crash ?? 0) >= 0.5;
   if (t.mayContainSugar && watchingSugar)
     cautions.push("4 in 1 sachets usually include sugar and creamer. Check the label, or ask about a sugar-free option.");
+  // What BF Suma capsule shells are made of isn't recorded, so vegetarians are asked to check, not told.
+  if (product.format === "capsules" && restricts(p, "vegetarian"))
+    cautions.push("Ask your distributor whether the capsule shell is plant-based, since you're vegetarian or vegan.");
   if (t.porkUnconfirmed && restricts(p, "pork"))
     cautions.push("Ask your distributor to confirm where the chondroitin comes from, since you avoid pork.");
 
   return { cautions };
 }
 
-/** Shown on every coffee in a plan. */
-export const COFFEE_NOTE = "It contains caffeine, so have it before midday.";
+/** Shown on every product with caffeine in a plan: the four coffees and Relivin Tea. */
+export const CAFFEINE_NOTE = "It contains caffeine, so have it before midday.";
 
 export interface PlanSafety {
   status: PlanStatus;

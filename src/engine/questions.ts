@@ -37,7 +37,7 @@ export const QUESTIONS: Question[] = [
     section: "intro",
     prompt: "Before we start",
     helper: (_a, ctx) =>
-      `Your answers stay private. They're only shared with ${ctx.distributorFirstName} if you choose to send them at the end.\n\nThis assessment gives general wellness guidance. It isn't medical advice and it doesn't replace your doctor. If you're pregnant, taking medicine or managing a health condition, we'll point out anything you should confirm with a health professional first.`,
+      `Your answers stay private until you choose to send them at the end. Then they go to ${ctx.distributorFirstName} on WhatsApp and are saved in ${ctx.distributorFirstName}'s Suppli Afya workspace. Your name only goes in your WhatsApp message.\n\nThis assessment gives general wellness guidance. It isn't medical advice and it doesn't replace your doctor. If you're pregnant, taking medicine or managing a health condition, we'll point out anything you should confirm with a health professional first.`,
     cta: "I understand",
   },
   {

@@ -191,12 +191,13 @@ describe("products", () => {
       }
       const notes = checkNotes(p, "Amani");
       const expected = Object.entries(p.traits).filter(([k, v]) => v && explained.has(k)).length;
-      expect(notes).toHaveLength(expected);
+      // Plus the capsule-shell question, on every capsule product.
+      expect(notes).toHaveLength(expected + (p.format === "capsules" ? 1 : 0));
       for (const n of notes) expect(n).not.toMatch(/\b(cure|treat|prevent|heal)s?\b/i);
     }
     expect(checkNotes(PRODUCTS_BY_ID["arthroxtra"], "Amani").join(" ")).toMatch(/ask Amani first/);
     // Label warnings read off the packs: Relivin Tea is made with green tea, and isn't for pregnancy.
-    expect(checkNotes(PRODUCTS_BY_ID["relivin-tea"], "Amani")).toEqual(expect.arrayContaining(["Contains caffeine.", "Not advised during pregnancy or breastfeeding."]));
+    expect(checkNotes(PRODUCTS_BY_ID["relivin-tea"], "Amani")).toEqual(expect.arrayContaining(["Contains caffeine, so have it before midday.", "Not advised during pregnancy or breastfeeding."]));
   });
 });
 

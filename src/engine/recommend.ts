@@ -210,8 +210,9 @@ export function recommend(rawAnswers: Answers, opts: { salt?: string } = {}): En
       if (r.product.group) usedGroups.delete(r.product.group);
     }
 
-    // Add-ons: good matches that didn't make the core plan. "One product" means one in total.
-    const addonLimit = { one: 0, focused: 2, complete: 3 }[profile.planSize];
+    // Add-ons: good matches that didn't make the core plan. "One product" means one in total, and
+    // "two or three" means three at most, add-ons included. A complete plan takes up to 3 more.
+    const addonLimit = { one: 0, focused: Math.max(0, 3 - core.length), complete: 3 }[profile.planSize];
     const addonPool = [
       ...trimmed.map((r) => scored.find((s) => s.product.id === r.product.id)!).filter(Boolean),
       ...scored,

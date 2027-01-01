@@ -341,6 +341,8 @@ describe("fuzz", () => {
       const limit = { one: 1, focused: 3, complete: 4 }[r.profile.planSize];
       expect(r.core.length).toBeLessThanOrEqual(limit);
       if (r.profile.planSize === "one") expect(r.core.length + r.addons.length).toBeLessThanOrEqual(1);
+      // "Two or three products" is a promise, add-ons included.
+      if (r.profile.planSize === "focused") expect(r.core.length + r.addons.length).toBeLessThanOrEqual(3);
       if (r.status === "clinic-first") expect(r.core.length + r.addons.length).toBe(0);
       const recs = [...r.core, ...r.addons];
       const groups = recs.map((x) => x.product.group).filter(Boolean);

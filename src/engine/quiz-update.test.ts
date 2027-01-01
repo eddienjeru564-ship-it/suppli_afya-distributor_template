@@ -14,7 +14,7 @@ import {
   type Answers,
   type EngineResult,
 } from "./index";
-import { COFFEE_NOTE, checkProduct } from "./safety";
+import { CAFFEINE_NOTE, checkProduct } from "./safety";
 import { deriveProfile } from "./profile";
 
 /** The quiz changes of the 10 December 2026 review: each check the brief asked for. */
@@ -194,7 +194,7 @@ describe("coffee products", () => {
       for (const p of people) {
         const v = checkProduct(product, p);
         expect(v.exclude, name).toBeUndefined();
-        expect(count(v.cautions, COFFEE_NOTE), name).toBe(1);
+        expect(count(v.cautions, CAFFEINE_NOTE), name).toBe(1);
         expect(v.cautions.filter((c) => /midday/.test(c)), name).toHaveLength(1);
       }
     }
@@ -204,7 +204,18 @@ describe("coffee products", () => {
     const r = recommend(walk({ ...base, goals: ["energy"], energy_level: 1, energy_dips: ["morning"] }));
     const coffee = all(r).filter((x) => x.product.format === "coffee");
     expect(coffee.length).toBeGreaterThan(0);
-    for (const c of coffee) expect(count(c.cautions, COFFEE_NOTE)).toBe(1);
+    for (const c of coffee) expect(count(c.cautions, CAFFEINE_NOTE)).toBe(1);
+  });
+
+  it("also show on Relivin Tea, the one other product with caffeine, once", () => {
+    const withCaffeine = CATALOGUE.filter((p) => p.traits.caffeine).map((p) => p.name).sort();
+    expect(withCaffeine).toEqual([...coffees, "Relivin Tea"].sort());
+    const relivin = CATALOGUE.find((p) => p.name === "Relivin Tea")!;
+    const v = checkProduct(relivin, deriveProfile({ ...base, goals: ["heart"] }));
+    expect(count(v.cautions, CAFFEINE_NOTE)).toBe(1);
+    // Nothing without caffeine gets it.
+    for (const p of CATALOGUE.filter((x) => !x.traits.caffeine))
+      expect(checkProduct(p, deriveProfile(base)).cautions, p.id).not.toContain(CAFFEINE_NOTE);
   });
 
   it("keep the caffeine exclusion and the ulcers warning", () => {
@@ -289,5 +300,29 @@ describe("safety stops", () => {
     const r = recommend(walk({ ...base, goals: ["blood_sugar"], sugar_status: "diabetic", sugar_meds: "no" }));
     expect(r.status).not.toBe("clinic-first");
     expect(all(r).length).toBeGreaterThan(0);
+  });
+});
+
+describe("decisions after the review", () => {
+  it("'two or three products' never returns more than three, add-ons included", () => {
+    for (const a of QUIZ_GOALS) for (const b of QUIZ_GOALS) for (const sex of ["female", "male"]) {
+      if (a.id === b.id) continue;
+      const r = recommend(walk({ ...base, sex, plan_size: "focused", goals: [a.id, b.id] }));
+      expect(all(r).length, `${a.id},${b.id} ${sex}`).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it("asks vegetarians to check capsule shells, and no one else", () => {
+    const capsule = CATALOGUE.find((p) => p.format === "capsules" && !p.traits.pork && !p.traits.shellfish)!;
+    const shell = /capsule shell is plant-based/;
+    expect(checkProduct(capsule, deriveProfile({ ...base, restrictions: ["vegetarian"] })).cautions.some((c) => shell.test(c))).toBe(true);
+    expect(checkProduct(capsule, deriveProfile(base)).cautions.some((c) => shell.test(c))).toBe(false);
+    const tablet = CATALOGUE.find((p) => p.format !== "capsules" && !p.traits.pork && !p.traits.shellfish)!;
+    expect(checkProduct(tablet, deriveProfile({ ...base, restrictions: ["vegetarian"] })).cautions.some((c) => shell.test(c))).toBe(false);
+  });
+
+  it("says before the start where sent answers go", () => {
+    const text = resolveText(QUESTIONS_BY_ID.disclaimer.helper, {}, { distributorName: "Kate Cromuel", distributorFirstName: "Kate" });
+    expect(text).toMatch(/saved in Kate's Suppli Afya workspace/);
   });
 });

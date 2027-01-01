@@ -126,7 +126,7 @@ export function checkNotes(p: Product, distributorFirstName: string): string[] {
   if (t.pork) out.push("Contains an ingredient from pork, so it isn't suitable if you avoid pork, or are vegetarian.");
   if (t.porkUnconfirmed) out.push(`Where one ingredient comes from hasn't been confirmed yet. If you avoid pork, ask ${distributorFirstName} first.`);
   if (t.soy) out.push("Made from soy, so it isn't suitable if you're allergic to soy.");
-  if (t.caffeine) out.push("Contains caffeine.");
+  if (t.caffeine) out.push("Contains caffeine, so have it before midday.");
   if (t.mayContainSugar) out.push("Sachets like this usually include sugar and creamer. Check the label if you're watching your sugar.");
   if (t.stimulant) out.push("Contains a mild stimulant, which isn't advised with high blood pressure or heart problems.");
   if (t.clotting === "strong") out.push("Can affect blood clotting, so it isn't advised with blood thinners or a bleeding disorder.");
@@ -138,6 +138,8 @@ export function checkNotes(p: Product, distributorFirstName: string): string[] {
   if (t.sexualHealth) out.push("Not advised with heart disease unless your doctor agrees. With high blood pressure, check with your doctor first.");
   if (t.topical) out.push("For external use.");
   if (t.notInPregnancy) out.push("Not advised during pregnancy or breastfeeding.");
+  // What the capsule shells are made of isn't recorded yet.
+  if (p.format === "capsules") out.push(`If you're vegetarian or vegan, ask ${distributorFirstName} whether the capsule shell is plant-based.`);
   return out;
 }
 
