@@ -106,11 +106,11 @@ function Photo({ distributor: d, className, small }: { distributor: DistributorP
     <div
       role="img"
       aria-label={`Photo of ${d.firstName} to come`}
-      className={clsx("relative grid place-items-center overflow-hidden bg-sage-soft", className)}
+      className={clsx("relative grid place-items-center overflow-hidden bg-accent-soft", className)}
     >
       <div aria-hidden className="absolute inset-0 bg-[radial-gradient(80%_60%_at_50%_30%,rgb(255_255_255/0.6),transparent)]" />
       {/* A head-and-shoulders outline: a frame for a person, not a picture of one. */}
-      <svg aria-hidden viewBox="0 0 120 150" className={clsx("relative w-auto text-moss/30", small ? "h-[58%]" : "h-[42%]")}>
+      <svg aria-hidden viewBox="0 0 120 150" className={clsx("relative w-auto text-accent/25", small ? "h-[58%]" : "h-[42%]")}>
         <circle cx="60" cy="50" r="23" fill="none" stroke="currentColor" strokeWidth={small ? 4 : 2} />
         <path d="M20 140c3-29 19-45 40-45s37 16 40 45" fill="none" stroke="currentColor" strokeWidth={small ? 4 : 2} strokeLinecap="round" />
       </svg>
