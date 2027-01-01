@@ -1,4 +1,4 @@
-import { GOALS_BY_ID, QUESTIONS, QUESTIONS_BY_ID, pruneAnswers, unmetNote, type Answers, type EngineResult, type GoalId, type Product } from "@/engine";
+import { GOALS_BY_ID, QUESTIONS, QUESTIONS_BY_ID, goalRank, pruneAnswers, unmetNote, type Answers, type EngineResult, type GoalId, type Product } from "@/engine";
 import type { PricedSuggestions, Suggestion } from "./suggestions";
 
 /**
@@ -57,7 +57,7 @@ export const goalLabel = (g: GoalId) => GOALS_BY_ID[g]?.label ?? g;
 
 /** The engine's own words for a goal with nothing suitable, matched exactly. */
 function isUnmetNote(note: string, goal: GoalId): boolean {
-  return note === unmetNote(goal, true) || note === unmetNote(goal, false);
+  return note === unmetNote(goal);
 }
 
 export function planView(result: EngineResult, priced: PricedSuggestions): PlanView {
@@ -114,9 +114,12 @@ const CONTEXTLESS = /^(yes|no|not sure)$/i;
 export function youSaid(goal: GoalId, answers: Answers): string[] {
   const only = { ...answers, goals: [goal] };
   const without = { ...answers, goals: [] };
+  const ranked = Array.isArray(answers.goals) ? answers.goals : [];
   const out: string[] = [];
   for (const q of QUESTIONS) {
     if (q.section !== "goals" || !q.showIf || q.kind === "section" || q.kind === "ranked") continue;
+    // A question shared by goals (vegetables, for digestion and weight) shows under the higher-ranked one only.
+    if (Array.isArray(q.goal) && ranked[goalRank(q.goal, ranked)] !== goal) continue;
     if (!q.showIf(answers) || !q.showIf(only) || q.showIf(without)) continue;
     const v = answers[q.id];
     if (v === undefined || v === null) continue;
@@ -134,7 +137,9 @@ export function youSaid(goal: GoalId, answers: Answers): string[] {
 
 /** How many questions the customer answered (only the ones that still apply). */
 export function answeredCount(answers: Answers): number {
-  return Object.keys(pruneAnswers(answers)).filter((id) => QUESTIONS_BY_ID[id] && QUESTIONS_BY_ID[id].kind !== "section").length;
+  const a = pruneAnswers(answers);
+  // A skipped name isn't an answer.
+  return Object.keys(a).filter((id) => QUESTIONS_BY_ID[id] && QUESTIONS_BY_ID[id].kind !== "section" && !(typeof a[id] === "string" && !(a[id] as string).trim())).length;
 }
 
 /** Roughly what a pack costs per day at the usual dose, to the nearest 10. Null when the pack's length isn't known. */

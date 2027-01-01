@@ -35,7 +35,8 @@ function randomAnswers(rand: () => number): Answers {
     const opts = visibleOptions(q, a);
     switch (q.kind) {
       case "text":
-        a[q.id] = pick(NAMES);
+        // About one in four skip their name.
+        a[q.id] = rand() < 0.25 ? "" : pick(NAMES);
         break;
       case "number":
         a[q.id] = q.range ? q.range.min + Math.floor(rand() * (q.range.max - q.range.min + 1)) : 18 + Math.floor(rand() * 70);
@@ -65,7 +66,6 @@ function texts(r: EngineResult): [string, string][] {
   r.heard.forEach((t) => out.push(["heard", t]));
   r.planNotes.forEach((t) => out.push(["planNotes", t]));
   r.seeDoctor.forEach((t) => out.push(["seeDoctor", t]));
-  r.habits.forEach((h) => out.push(["habit.title", h.title], ["habit.detail", h.detail]));
   for (const rec of [...r.core, ...r.addons]) {
     rec.reasons.forEach((t) => out.push([`reason ${rec.product.id}`, t]));
     rec.cautions.forEach((t) => out.push([`caution ${rec.product.id}`, t]));

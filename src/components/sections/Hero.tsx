@@ -65,7 +65,7 @@ export function Hero() {
                 Find recommendations for me
               </ButtonLink>
               <p className="mt-3 text-[0.84rem] text-ink-3 sm:order-last sm:col-span-2 sm:mt-4 sm:justify-self-start">
-                About 3 minutes · No account needed
+                About 2 minutes · No account needed
               </p>
               <a
                 href="#products"

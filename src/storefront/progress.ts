@@ -1,6 +1,7 @@
 import {
   QUESTIONS_BY_ID,
   SECTIONS,
+  canLeave,
   isAnswered,
   nextQuestionId,
   previousQuestionId,
@@ -57,7 +58,7 @@ export function resumeAt(a: Answers, currentId: string, preset: readonly string[
   if (currentId === FIRST || !QUESTIONS_BY_ID[currentId]) return FIRST;
   let last = FIRST;
   for (let id = nextShown(FIRST, a, preset); id; id = nextShown(id, a, preset)) {
-    if (id === currentId || !isAnswered(QUESTIONS_BY_ID[id], a)) return id;
+    if (id === currentId || !canLeave(QUESTIONS_BY_ID[id], a)) return id;
     last = id;
   }
   return last;

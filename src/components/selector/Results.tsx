@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { CATALOGUE, whatsappMessage, type Answers, type EngineResult } from "@/engine";
+import { CATALOGUE, whatsappMessage, type Answers, type EngineResult, type UsedBfSuma } from "@/engine";
 import { Portrait } from "@/components/brand/Portrait";
 import { TrustList } from "@/components/order/TrustList";
 import { AddButton } from "@/components/product/AddButton";
@@ -62,14 +62,18 @@ export function Results({
   const view = planView(result, s);
   const p = result.profile;
   const clinic = result.status === "clinic-first";
-  const name = p.name || "Here";
-  const title = clinic
-    ? `${name}, let's start with your clinic.`
+  // Who to talk to first when no products are suggested: the clinic in pregnancy, the oncologist
+  // during cancer treatment, otherwise a doctor or pharmacist.
+  const who = result.stops.length === 1 && result.stops[0] === "pregnancy" ? "clinic" : result.stops.includes("cancer") ? "oncologist" : "doctor";
+  const sentence = clinic
+    ? `let's start with your ${who}.`
     : s.core.length === 0
-      ? `${name}, here's what we found.`
+      ? "here's what we found."
       : s.core.length === 1
-        ? `${name}, here's where to start.`
-        : `${name}, here's what fits.`;
+        ? "here's where to start."
+        : "here's what fits.";
+  // With no name, the same words read as a sentence of their own.
+  const title = p.name ? `${p.name}, ${sentence}` : sentence.charAt(0).toUpperCase() + sentence.slice(1);
   const hasPlan = !clinic && s.core.length > 0;
   const answered = answeredCount(answers);
 
@@ -133,7 +137,13 @@ export function Results({
               >
                 <div className="flex items-center gap-2 text-[0.92rem] font-semibold text-caution">
                   <Shield />
-                  {clinic ? "Speak to your clinic first" : result.status === "review" ? "Check with your doctor or pharmacist first" : "Good to know"}
+                  {clinic
+                    ? who === "clinic"
+                      ? "Speak to your clinic first"
+                      : who === "oncologist"
+                        ? "Talk to your oncologist first"
+                        : "Talk to your doctor or pharmacist first"
+                    : result.status === "review" ? "Check with your doctor or pharmacist first" : "Good to know"}
                 </div>
                 <div className="mt-2 grid gap-2 text-[0.95rem] leading-relaxed text-ink">
                   {view.notes.map((n) => (
@@ -198,30 +208,6 @@ export function Results({
                 </section>
               )}
               {view.otherLeftOut.length > 0 && <LeftOutList items={view.otherLeftOut} title="Also left out, and why" level="h2" />}
-            </Appear>
-          )}
-
-          {result.habits.length > 0 && (
-            <Appear i={step++} className="mt-12">
-              <section aria-labelledby="habits-title" className="rounded-panel bg-sage-soft p-5 sm:p-7">
-                <h2 id="habits-title" className="font-display text-[1.5rem] leading-tight text-ink">
-                  Small changes that help
-                </h2>
-                <p className="mt-1 text-[0.92rem] text-ink-2">They cost nothing, and they&apos;re worth starting whatever you decide to buy.</p>
-                <ol className="mt-5 grid gap-x-8 gap-y-4 sm:grid-cols-2">
-                  {result.habits.map((h, i) => (
-                    <li key={h.id} className="flex gap-3">
-                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-surface font-display text-[0.95rem] text-moss">
-                        {i + 1}
-                      </span>
-                      <div className="min-w-0 pt-0.5">
-                        <div className="font-semibold leading-snug text-ink">{h.title}</div>
-                        <p className="mt-0.5 text-[0.88rem] leading-relaxed text-ink-2">{h.detail}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              </section>
             </Appear>
           )}
 
@@ -805,16 +791,34 @@ function SharePlan({ result, distributorFirstName }: { result: EngineResult; dis
   );
 }
 
+/** The answers without the customer's name: the name only ever goes in their own WhatsApp message. */
+function withoutName(answers: Answers): Answers {
+  const rest = { ...answers };
+  delete rest.first_name;
+  return rest;
+}
+
 /** Suppli Afya prepares the context; the distributor takes over the conversation. */
 function Handoff({ result, answers }: { result: EngineResult; answers: Answers }) {
   const { sf } = useStorefront();
   const [preview, setPreview] = useState(false);
   const [phone, setPhone] = useState("");
+  // Tapping send asks one optional question first; each answer (or Skip) opens WhatsApp at once.
+  const [asking, setAsking] = useState(false);
+  const askRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (asking) askRef.current?.focus();
+  }, [asking]);
   const d = sf.distributor;
-  const message = whatsappMessage(result, { distributorName: d.name, distributorFirstName: d.firstName });
+  const ctx = { distributorName: d.name, distributorFirstName: d.firstName };
+  const messageFor = (usedBfSuma: UsedBfSuma | null) => whatsappMessage(result, ctx, { usedBfSuma });
+  const message = messageFor(null);
   const recorded = sf.status === "live" && Boolean(sf.suppliSlug);
 
-  /** Save the lead in the distributor's Suppli Afya workspace. Never blocks the WhatsApp handoff. */
+  /**
+   * Save the lead in the distributor's Suppli Afya workspace. Never blocks the WhatsApp handoff.
+   * The name and the BF Suma answer stay out of it: they're only in the customer's own message.
+   */
   const saveLead = () => {
     if (!recorded) return;
     try {
@@ -822,12 +826,25 @@ function Handoff({ result, answers }: { result: EngineResult; answers: Answers }
         method: "POST",
         keepalive: true,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug: sf.slug, answers, ref: result.ref, phone: phone || undefined }),
+        body: JSON.stringify({ slug: sf.slug, answers: withoutName(answers), ref: result.ref, phone: phone || undefined }),
       }).catch(() => {});
     } catch {
       /* ignore */
     }
   };
+
+  const send = (usedBfSuma: UsedBfSuma | null, label: string, variant: "whatsapp" | "ghost" = "whatsapp") => (
+    <ContactAction
+      text={messageFor(usedBfSuma)}
+      title={`Your message to ${d.firstName}`}
+      size="lg"
+      variant={variant}
+      onSend={saveLead}
+      className="w-full sm:w-auto"
+    >
+      {label}
+    </ContactAction>
+  );
 
   return (
     <section aria-labelledby="handoff-title" className="rounded-panel bg-surface p-5 ring-1 ring-ink/[0.07] sm:p-7">
@@ -856,10 +873,25 @@ function Handoff({ result, answers }: { result: EngineResult; answers: Answers }
           />
         </label>
       )}
-      <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <ContactAction text={message} title={`Your message to ${d.firstName}`} size="lg" onSend={saveLead} className="w-full sm:w-auto">
-          <WhatsAppIcon /> Send to {d.firstName} on WhatsApp
-        </ContactAction>
+      {asking ? (
+        <div ref={askRef} tabIndex={-1} role="group" aria-labelledby="bf-before" className="mt-5 rounded-card bg-canvas p-4 outline-none ring-1 ring-ink/[0.07] sm:p-5">
+          <p id="bf-before" className="font-semibold text-ink">
+            Have you used BF Suma before? <span className="font-normal text-ink-3">(optional)</span>
+          </p>
+          <p className="mt-1 text-[0.86rem] leading-snug text-ink-2">Your answer goes in the message, so {d.firstName} knows how much to explain.</p>
+          <div className="mt-4 grid gap-2 sm:flex sm:flex-wrap">
+            {send("yes", "Yes")}
+            {send("no", "No, this is my first time")}
+          </div>
+          <div className="mt-1">{send(null, "Skip and send", "ghost")}</div>
+        </div>
+      ) : null}
+      <div className={clsx("mt-5 flex flex-wrap items-center gap-x-3 gap-y-1", asking && "mt-2")}>
+        {!asking && (
+          <Button variant="whatsapp" size="lg" onClick={() => setAsking(true)} className="w-full sm:w-auto">
+            <WhatsAppIcon /> Send to {d.firstName} on WhatsApp
+          </Button>
+        )}
         <button
           type="button"
           onClick={() => setPreview((v) => !v)}

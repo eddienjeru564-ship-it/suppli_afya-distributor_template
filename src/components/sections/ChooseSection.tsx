@@ -74,8 +74,8 @@ function Interests() {
       : full
         ? nudge
           ? `You can choose up to ${MAX_INTERESTS}. Tap one you've chosen to swap it.`
-          : `${MAX_INTERESTS} of ${MAX_INTERESTS} chosen. About 3 minutes from here.`
-        : `${picked.length} of ${MAX_INTERESTS} chosen. About 3 minutes from here.`;
+          : `${MAX_INTERESTS} of ${MAX_INTERESTS} chosen. About 2 minutes from here.`
+        : `${picked.length} of ${MAX_INTERESTS} chosen. About 2 minutes from here.`;
 
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-x-14">

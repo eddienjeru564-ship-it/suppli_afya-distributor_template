@@ -1,12 +1,12 @@
 import { firstName, goalChosen, has, hasAny, one } from "./answers";
-import { GOALS } from "./goals";
+import { QUIZ_GOALS } from "./goals";
 import type { Answers, Question } from "./types";
 
 /**
  * The health check, in the order people see it.
  *
  * Structure follows the Vitable quiz (sections → basics → ranked goals →
- * goal-specific follow-ups → diet and lifestyle), adapted for Kenya and for
+ * goal-specific follow-ups), adapted for Kenya and for
  * BF Suma's range. Two sections Vitable doesn't have matter a lot here:
  *   - a safety check (medicines, conditions, allergies, pork/halal), because
  *     herbal products interact with things like blood thinners and ARVs;
@@ -28,7 +28,7 @@ export const QUESTIONS: Question[] = [
     prompt: "Let's find what actually suits you.",
     helper: (_a, ctx) =>
       `${ctx.distributorFirstName} uses this short assessment to understand what you're looking for, your routine and your health before suggesting anything. At the end you'll see which products could help, and why.`,
-    badge: "About 3 minutes",
+    badge: "About 2 minutes",
     cta: "Start",
   },
   {
@@ -44,16 +44,17 @@ export const QUESTIONS: Question[] = [
     id: "first_name",
     kind: "text",
     section: "intro",
-    prompt: "What should we call you?",
-    helper: "Your first name, or the name your friends use.",
+    prompt: "What's your first name (or nickname)?",
+    helper: "We'll use it in your results. You can skip this.",
     placeholder: "First name",
+    optional: true,
     range: { min: 1, max: 20 },
   },
   {
     id: "hello",
     kind: "section",
     section: "about",
-    prompt: (a) => `Nice to meet you, ${firstName(a)}.`,
+    prompt: (a) => (firstName(a) ? `Nice to meet you, ${firstName(a)}.` : "Nice to meet you."),
     helper: "A few basics first. They help us leave out anything that wouldn't suit you.",
     cta: "Continue",
   },
@@ -94,19 +95,6 @@ export const QUESTIONS: Question[] = [
       { id: "none", label: "None of these" },
     ],
   },
-  {
-    id: "experience",
-    kind: "single",
-    section: "about",
-    prompt: "Do you take any supplements at the moment?",
-    why: "So we don't double up on anything, and so we know how much to explain.",
-    options: [
-      { id: "current_bf", label: "Yes, including BF Suma products" },
-      { id: "current_other", label: "Yes, other brands" },
-      { id: "past", label: "Not now, but I have before" },
-      { id: "never", label: "Never. This would be my first" },
-    ],
-  },
 
   // ------------------------------------------------------------------ goals
   {
@@ -125,7 +113,7 @@ export const QUESTIONS: Question[] = [
     helper: "Choose up to three, starting with the most important.",
     max: 3,
     min: 1,
-    options: GOALS.map((g) => ({
+    options: QUIZ_GOALS.map((g) => ({
       id: g.id,
       label: g.label,
       hint: g.hint,
@@ -371,6 +359,22 @@ export const QUESTIONS: Question[] = [
     ],
   },
 
+  // digestion or weight: asked once, with whichever of the two was ranked higher
+  {
+    id: "veg",
+    kind: "single",
+    section: "goals",
+    prompt: "How many servings of vegetables and fruit do you eat on a normal day?",
+    helper: "A serving is roughly a handful: sukuma, cabbage, a banana, an orange.",
+    goal: ["digestion", "weight"],
+    showIf: (a) => goalChosen(a, "digestion") || goalChosen(a, "weight"),
+    options: [
+      { id: "none", label: "Almost none" },
+      { id: "few", label: "One or two" },
+      { id: "plenty", label: "Three or more" },
+    ],
+  },
+
   // sleep & stress
   {
     id: "stress_level",
@@ -483,114 +487,6 @@ export const QUESTIONS: Question[] = [
     ],
   },
 
-  // ------------------------------------------------------------------ daily life
-  {
-    id: "life_intro",
-    kind: "section",
-    section: "life",
-    prompt: "Your daily life",
-    helper:
-      "Your routine often matters as much as any product. These answers also shape the practical tips at the end of your plan.",
-    cta: "Continue",
-  },
-  {
-    id: "meals",
-    kind: "single",
-    section: "life",
-    prompt: "How would you describe your meals most days?",
-    options: [
-      { id: "home", label: "Mostly home-cooked" },
-      { id: "out", label: "A lot of eating out or fast food" },
-      { id: "irregular", label: "Irregular. I often skip meals" },
-      { id: "plant", label: "Vegetarian or mostly plant-based" },
-    ],
-  },
-  {
-    id: "veg",
-    kind: "single",
-    section: "life",
-    prompt: "How many servings of vegetables and fruit do you eat on a normal day?",
-    helper: "A serving is roughly a handful: sukuma, cabbage, a banana, an orange.",
-    options: [
-      { id: "none", label: "Almost none" },
-      { id: "few", label: "One or two" },
-      { id: "plenty", label: "Three or more" },
-    ],
-  },
-  {
-    id: "sugary",
-    kind: "single",
-    section: "life",
-    prompt: "How often do you have sugary drinks?",
-    helper: "Soda, juice, energy drinks and chai with sugar all count.",
-    options: [
-      { id: "daily", label: "Every day" },
-      { id: "weekly", label: "A few times a week" },
-      { id: "rarely", label: "Rarely" },
-    ],
-  },
-  {
-    id: "water",
-    kind: "single",
-    section: "life",
-    prompt: "How much water do you drink in a day?",
-    options: [
-      { id: "low", label: "Less than three glasses" },
-      { id: "mid", label: "Three to six glasses" },
-      { id: "high", label: "More than six glasses" },
-    ],
-  },
-  {
-    id: "active",
-    kind: "single",
-    section: "life",
-    prompt: "On how many days a week are you active for at least 30 minutes?",
-    helper: "A brisk walk counts.",
-    options: [
-      { id: "none", label: "None" },
-      { id: "few", label: "One or two" },
-      { id: "some", label: "Three or four" },
-      { id: "most", label: "Five or more" },
-    ],
-  },
-  {
-    id: "sleep_hours",
-    kind: "single",
-    section: "life",
-    prompt: "How many hours do you usually sleep?",
-    options: [
-      { id: "lt5", label: "Less than five" },
-      { id: "5to6", label: "Five to six" },
-      { id: "7to8", label: "Seven to eight" },
-      { id: "gt8", label: "More than eight" },
-    ],
-  },
-  {
-    id: "alcohol",
-    kind: "single",
-    section: "life",
-    prompt: "How many alcoholic drinks do you have in a typical week?",
-    helper: "One drink is a beer, a glass of wine or a single tot.",
-    why: "Alcohol affects your liver, your sleep and how well you absorb nutrients.",
-    options: [
-      { id: "none", label: "None" },
-      { id: "light", label: "One to seven" },
-      { id: "moderate", label: "Eight to fourteen" },
-      { id: "heavy", label: "More than fourteen" },
-    ],
-  },
-  {
-    id: "smoke",
-    kind: "single",
-    section: "life",
-    prompt: "Do you smoke, vape or use shisha?",
-    why: "Smoking uses up antioxidants like vitamin C faster.",
-    options: [
-      { id: "yes", label: "Yes" },
-      { id: "no", label: "No" },
-    ],
-  },
-
   // ------------------------------------------------------------------ safety
   {
     id: "safety_intro",
@@ -671,7 +567,6 @@ export const QUESTIONS: Question[] = [
 export const SECTIONS: { id: Question["section"]; label: string }[] = [
   { id: "about", label: "About you" },
   { id: "goals", label: "Goals" },
-  { id: "life", label: "Daily life" },
   { id: "safety", label: "Safety" },
 ];
 

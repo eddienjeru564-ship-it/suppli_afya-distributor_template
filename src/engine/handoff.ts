@@ -58,18 +58,32 @@ function cap(s: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-/** The message that opens in WhatsApp, written in the customer's voice. */
-export function whatsappMessage(r: EngineResult, ctx: EngineContext): string {
+/** Asked when the customer shares on WhatsApp, not in the assessment. Never used for scoring. */
+export type UsedBfSuma = "yes" | "no";
+
+/**
+ * The message that opens in WhatsApp, written in the customer's voice. Their name is in it only
+ * if they gave one; whether they've used BF Suma before, only if they answered.
+ */
+export function whatsappMessage(r: EngineResult, ctx: EngineContext, extra: { usedBfSuma?: UsedBfSuma | null } = {}): string {
   const p = r.profile;
   const lines: string[] = [];
   lines.push(`Hi ${ctx.distributorFirstName}, I've just done the assessment on your page.`);
   lines.push("");
-  const about = [p.name || "Me", p.age ? String(p.age) : null].filter(Boolean).join(", ");
-  lines.push(`*About me:* ${about}`);
+  const age = p.age ? String(p.age) : null;
+  const about = p.name ? [p.name, age].filter(Boolean).join(", ") : age ? `${age} years old` : null;
+  if (about) lines.push(`*About me:* ${about}`);
+  if (extra.usedBfSuma === "yes") lines.push("*Used BF Suma before:* Yes");
+  if (extra.usedBfSuma === "no") lines.push("*Used BF Suma before:* No, this is my first time");
   if (p.goals.length) lines.push(`*My goals:* ${p.goals.map((g, i) => `${i + 1}. ${GOALS_BY_ID[g].short}`).join(", ")}`);
 
+  const pregnancyOnly = r.stops.length === 1 && r.stops[0] === "pregnancy";
   if (r.status === "clinic-first") {
-    lines.push(`*Note:* I'm ${p.pregnancy === "trying" ? "trying for a baby" : p.pregnancy}, so the assessment suggested I speak to my clinic first.`);
+    lines.push(
+      pregnancyOnly
+        ? `*Note:* I'm ${p.pregnancy === "trying" ? "trying for a baby" : p.pregnancy}, so the assessment suggested I speak to my clinic first.`
+        : `*Note:* The assessment suggested I talk to my ${r.stops.includes("cancer") ? "oncologist" : "doctor or pharmacist"} before taking any supplement.`,
+    );
   } else if (r.core.length) {
     lines.push(`*Suggested plan:* ${r.core.map((c) => c.product.name).join(", ")}`);
     if (r.addons.length) lines.push(`*Maybe later:* ${r.addons.map((c) => c.product.name).join(", ")}`);
@@ -82,7 +96,9 @@ export function whatsappMessage(r: EngineResult, ctx: EngineContext): string {
   lines.push("");
   lines.push(
     r.status === "clinic-first"
-      ? "Could you tell me what's safe for me once my clinic agrees?"
+      ? pregnancyOnly
+        ? "Could you tell me what's safe for me once my clinic agrees?"
+        : `Could you tell me what might suit me once my ${r.stops.includes("cancer") ? "oncologist" : "doctor or pharmacist"} agrees?`
       : "Could you tell me the prices and how to get started?",
   );
   lines.push(`Ref: ${r.ref}`);
@@ -118,17 +134,22 @@ export function distributorBrief(r: EngineResult): DistributorBrief {
   const name = p.name || "New lead";
 
   const tips: string[] = [];
-  if (p.experience === "never") tips.push("First time taking supplements. Explain how and when to take each product.");
-  if (p.experience === "current_bf") tips.push("Already uses BF Suma products. Ask what they take now so nothing doubles up.");
   if (p.planSize === "one") tips.push("Wants to start small. Lead with the first product and mention the rest later.");
   if (p.planSize === "complete") tips.push("Open to a complete plan.");
   if (r.status === "review") tips.push("Plan needs a doctor or pharmacist's OK before starting. Encourage that, then follow up.");
-  if (r.status === "clinic-first") tips.push("Clinic first. Don't recommend products until their clinic has agreed.");
+  if (r.status === "clinic-first")
+    tips.push(
+      r.stops.length === 1 && r.stops[0] === "pregnancy"
+        ? "Clinic first. Don't recommend products until their clinic has agreed."
+        : "Doctor first. Don't recommend products until their doctor, pharmacist or oncologist has agreed.",
+    );
   if (r.seeDoctor.length) tips.push(`Also told to see a doctor about: ${r.seeDoctor.length} thing${r.seeDoctor.length > 1 ? "s" : ""}. Worth checking in on.`);
 
   const planLine =
     r.status === "clinic-first"
-      ? "No product plan: clinic first"
+      ? r.stops.length === 1 && r.stops[0] === "pregnancy"
+        ? "No product plan: clinic first"
+        : "No product plan: doctor first"
       : r.core.length
         ? r.core.map((c) => c.product.name).join(" · ")
         : "No suitable products found";

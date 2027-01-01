@@ -22,15 +22,7 @@ const base: Answers = {
   sex: "female",
   age: 34,
   pregnancy: "none",
-  experience: "never",
-  meals: "home",
   veg: "few",
-  sugary: "daily",
-  water: "low",
-  active: "few",
-  sleep_hours: "5to6",
-  alcohol: "none",
-  smoke: "no",
   conditions: ["none"],
   medications: ["none"],
   restrictions: ["none"],
@@ -59,7 +51,6 @@ describe("recommendations", () => {
     expect(ids(r).some((id) => ["constirelax", "veggie-veggie"].includes(id))).toBe(true);
     expect(r.core[0].covers).toContain("energy");
     for (const c of r.core) expect(c.reasons.length).toBeGreaterThan(0);
-    expect(r.habits.length).toBeGreaterThan(0);
     expect(r.ref).toMatch(/^SA-[A-Z2-9]{4}$/);
   });
 
@@ -102,6 +93,7 @@ describe("recommendations", () => {
       energy_dips: ["all_day"],
     });
     expect(r.core).toHaveLength(1);
+    expect(r.addons).toHaveLength(0);
     expect(r.core[0].product.goals).toContain("immunity");
   });
 });
@@ -157,10 +149,10 @@ describe("safety", () => {
     expect(r.status).toBe("review");
   });
 
-  it("warns about blood sugar products alongside diabetes medicine", () => {
+  it("stops the plan for diabetes medicine instead of suggesting blood sugar products", () => {
     const r = recommend({ ...base, goals: ["blood_sugar"], sugar_status: "diabetic", sugar_meds: "yes" });
-    expect(r.core[0].product.traits.lowersBloodSugar).toBe(true);
-    expect(r.core[0].cautions.join(" ")).toMatch(/diabetes medicine/);
+    expect(r.status).toBe("clinic-first");
+    expect(r.core.length + r.addons.length).toBe(0);
     expect(r.profile.medications).toContain("diabetes_meds");
   });
 
@@ -171,9 +163,16 @@ describe("safety", () => {
     expect(all(ok)).toContain("relivin-tea");
   });
 
-  it("never suggests something with caffeine for sleep and stress", () => {
-    const r = recommend({ ...base, goals: ["sleep_stress"], stress_level: 4, sleep_quality: ["falling", "waking"] });
-    for (const c of r.core.filter((c) => c.covers.includes("sleep_stress"))) expect(c.product.traits.caffeine).toBeFalsy();
+  it("doesn't offer sleep and stress, and ignores it in old saved answers", () => {
+    const goalsQ = QUESTIONS.find((q) => q.id === "goals")!;
+    expect(visibleOptions(goalsQ, base).map((o) => o.id)).not.toContain("sleep_stress");
+    const a = { ...base, goals: ["sleep_stress"], stress_level: 4, sleep_quality: ["falling", "waking"] };
+    const visible = visibleQuestions(a).map((q) => q.id);
+    expect(visible).not.toContain("stress_level");
+    expect(visible).not.toContain("sleep_quality");
+    const r = recommend(a);
+    expect(r.profile.goals).toEqual([]);
+    expect(r.profile.signals.sleep_poor).toBeUndefined();
   });
 
   it("drops coffee products when caffeine doesn't agree", () => {
@@ -247,7 +246,7 @@ describe("flow", () => {
   it("asks goal follow-ups in the order the goals were ranked", () => {
     const order = visibleQuestions({ ...base, goals: ["joints", "energy"] }).map((q) => q.id);
     expect(order.indexOf("joint_issues")).toBeLessThan(order.indexOf("energy_level"));
-    expect(order.indexOf("energy_dips")).toBeLessThan(order.indexOf("life_intro"));
+    expect(order.indexOf("energy_dips")).toBeLessThan(order.indexOf("safety_intro"));
     expect(order.indexOf("goals")).toBeLessThan(order.indexOf("joint_issues"));
   });
 
@@ -289,7 +288,6 @@ describe("handoff", () => {
     const b = distributorBrief(r);
     expect(b.flags).toContain("Takes blood pressure medicine");
     expect(b.opener).toMatch(/^Hi Wanjiru/);
-    expect(b.tips.join(" ")).toMatch(/First time/);
   });
 });
 
@@ -310,7 +308,7 @@ function randomAnswers(rand: () => number): Answers {
     const opts = visibleOptions(q, a);
     switch (q.kind) {
       case "text":
-        a[q.id] = "Test";
+        a[q.id] = rand() < 0.3 ? "" : "Test";
         break;
       case "number":
         a[q.id] = 18 + Math.floor(rand() * 70);
@@ -342,6 +340,7 @@ describe("fuzz", () => {
       const r = recommend(a);
       const limit = { one: 1, focused: 3, complete: 4 }[r.profile.planSize];
       expect(r.core.length).toBeLessThanOrEqual(limit);
+      if (r.profile.planSize === "one") expect(r.core.length + r.addons.length).toBeLessThanOrEqual(1);
       if (r.status === "clinic-first") expect(r.core.length + r.addons.length).toBe(0);
       const recs = [...r.core, ...r.addons];
       const groups = recs.map((x) => x.product.group).filter(Boolean);

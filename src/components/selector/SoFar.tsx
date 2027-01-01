@@ -4,7 +4,6 @@ import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import { useMemo, type ReactNode } from "react";
 import { GOALS_BY_ID, deriveProfile, profileFlags, pruneAnswers, type Answers } from "@/engine";
-import { summarise } from "@/engine/advice";
 import { Alert } from "@/components/ui/icons";
 
 const PLAN_SIZE: Record<string, string> = {
@@ -22,11 +21,9 @@ export function SoFar({ answers }: { answers: Answers }) {
   const view = useMemo(() => {
     const clean = pruneAnswers(answers);
     const p = deriveProfile(clean);
-    const lifestyle = summarise(p).slice(1);
     return {
       who: [p.name, p.age ? `${p.age}` : null].filter(Boolean).join(", "),
       goals: p.goals.map((g) => GOALS_BY_ID[g]?.label).filter(Boolean) as string[],
-      lifestyle,
       flags: profileFlags(p),
       plan: typeof clean.plan_size === "string" ? PLAN_SIZE[clean.plan_size] : null,
     };
@@ -58,11 +55,6 @@ export function SoFar({ answers }: { answers: Answers }) {
                     </span>
                   ))}
                 </div>
-              </Row>
-            )}
-            {view.lifestyle.length > 0 && (
-              <Row key="life" label="Daily life">
-                {view.lifestyle.map((l) => l.replace(/^You also told us /, "").replace(/^./, (c) => c.toUpperCase()))}
               </Row>
             )}
             {view.flags.length > 0 && (

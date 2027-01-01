@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
-import { GOALS_BY_ID, recommend, type Answers, type EngineResult, type GoalId } from "@/engine";
+import { isQuizGoal, recommend, type Answers, type EngineResult, type GoalId } from "@/engine";
 import { cartReducer, priceCart, sanitiseCart, type CartItem, type PricedCart } from "@/storefront/cart";
 import { findListing } from "@/storefront/products";
 import { resumeAt } from "@/storefront/progress";
@@ -124,7 +124,7 @@ function readOverlays(sf: Storefront): Overlays & { goal: GoalId | null } {
   const find = q.get(PARAM.selector);
   return {
     selector: find !== null,
-    goal: find && find in GOALS_BY_ID ? (find as GoalId) : null,
+    goal: isQuizGoal(find) ? find : null,
     product: p && findListing(sf, p) ? p : null,
     order: q.has(PARAM.order),
   };
@@ -314,7 +314,9 @@ export function StorefrontProvider({ sf, children }: { sf: Storefront; children:
   );
 
   const openSelector = useCallback(
-    (opts: { goal?: GoalId; interests?: GoalId[]; fresh?: boolean } = {}) => {
+    (raw: { goal?: GoalId; interests?: GoalId[]; fresh?: boolean } = {}) => {
+      // A goal the assessment doesn't offer (a product's goal, an old link) is ignored.
+      const opts = { ...raw, goal: isQuizGoal(raw.goal) ? raw.goal : undefined, interests: raw.interests?.filter(isQuizGoal) };
       if (opts.fresh) {
         setOutcome(null);
         setSession(opts.goal ? { answers: { goals: [opts.goal] }, currentId: "disclaimer" } : null);

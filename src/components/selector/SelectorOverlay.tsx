@@ -165,7 +165,7 @@ function Selector() {
     (a: Answers = answers) => {
       if (!isAnswered(q, a)) {
         if (q.kind === "number") setError(`Please enter an age between ${q.range?.min} and ${q.range?.max}.`);
-        if (q.kind === "text") setError("Please enter a name, even a nickname.");
+        if (q.kind === "text") setError(q.optional ? "Type a name, or tap Skip." : "Please enter a name, even a nickname.");
         return;
       }
       const n = nextShown(currentId, a, preset);
@@ -174,6 +174,15 @@ function Selector() {
     },
     [answers, currentId, finish, goTo, preset, q],
   );
+
+  /** An optional question left blank: move on without an answer. */
+  const skip = useCallback(() => {
+    const a = { ...answers };
+    delete a[q.id];
+    const n = nextShown(currentId, a, preset);
+    if (!n || currentId === LAST) finish(a);
+    else goTo(n, 1, a);
+  }, [answers, currentId, finish, goTo, preset, q.id]);
 
   const back = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
@@ -372,6 +381,7 @@ function Selector() {
                     onSelectAdvance={selectAndAdvance}
                     onToggle={toggle}
                     onNext={() => next()}
+                    onSkip={skip}
                   />
                 </m.div>
               )
@@ -395,6 +405,7 @@ function QuestionView({
   onSelectAdvance,
   onToggle,
   onNext,
+  onSkip,
 }: {
   q: Question;
   answers: Answers;
@@ -407,6 +418,7 @@ function QuestionView({
   onSelectAdvance: (id: string, v: string | number) => void;
   onToggle: (optionId: string) => void;
   onNext: () => void;
+  onSkip: () => void;
 }) {
   const prompt = resolveText(q.prompt, answers, ctx);
   const helper = resolveText(q.helper, answers, ctx);
@@ -449,7 +461,7 @@ function QuestionView({
           )}
           <ul className="mt-6 grid gap-2 text-[0.9rem] text-ink-2">
             <li className="flex items-start gap-2.5">
-              <Shield className="mt-0.5 h-4 w-4 shrink-0 text-accent" /> About 3 minutes. Most answers are a single tap.
+              <Shield className="mt-0.5 h-4 w-4 shrink-0 text-accent" /> About 2 minutes. Most answers are a single tap.
             </li>
             <li className="flex items-start gap-2.5">
               <Lock className="mt-0.5 h-4 w-4 shrink-0 text-accent" /> You can close this at any time; your answers are kept.
@@ -544,6 +556,17 @@ function QuestionView({
           <Button variant="primary" size="lg" className="w-full sm:w-auto sm:min-w-44" onClick={onNext} disabled={!answered} arrow>
             Continue
           </Button>
+          {q.optional && (
+            <div className="text-center sm:text-left">
+              <button
+                type="button"
+                onClick={onSkip}
+                className="mt-1 inline-flex h-11 items-center px-2 text-[0.92rem] font-semibold text-ink-2 underline decoration-ink/25 underline-offset-4 hover:text-ink hover:decoration-ink sm:px-0"
+              >
+                Skip
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

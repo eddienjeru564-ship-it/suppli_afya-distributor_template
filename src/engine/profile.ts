@@ -1,5 +1,5 @@
 import { firstName, has, list, num, one } from "./answers";
-import { GOALS_BY_ID } from "./goals";
+import { isQuizGoal } from "./goals";
 import type { Answers, GoalId, PlanSize, PregnancyStatus, Profile, Sex, SignalId } from "./types";
 
 /**
@@ -7,15 +7,13 @@ import type { Answers, GoalId, PlanSize, PregnancyStatus, Profile, Sex, SignalId
  *
  * A signal is a need expressed as 0..1 (e.g. `constipation: 0.8`). Signals
  * that come from a goal the person chose remember that goal, so the scorer can
- * weight them by how highly the goal was ranked. Signals that come only from
- * lifestyle answers (low veg, alcohol) have no goal and count for less: they
- * shape add-ons and habits rather than the headline plan.
+ * weight them by how highly the goal was ranked.
  */
 export function deriveProfile(a: Answers): Profile {
   const signals: Partial<Record<SignalId, number>> = {};
   const signalGoal: Partial<Record<SignalId, GoalId>> = {};
 
-  const goals = list(a, "goals").filter((g): g is GoalId => g in GOALS_BY_ID);
+  const goals = list(a, "goals").filter(isQuizGoal);
   const rank = (g: GoalId) => goals.indexOf(g);
 
   const add = (s: SignalId, value: number, goal?: GoalId) => {
@@ -187,27 +185,14 @@ export function deriveProfile(a: Answers): Profile {
     if (has(a, "women_concerns", "bones")) add("bones", 0.8, "womens_health");
   }
 
-  // ---- lifestyle (no goal attached)
-  const veg = one(a, "veg");
-  if (veg === "none") add("low_veg", 1);
-  if (veg === "few") add("low_veg", 0.6);
-  if (one(a, "sugary") === "daily") add("sugar_cravings", 0.5);
-  const activeDays = one(a, "active");
-  if (activeDays === "some" || activeDays === "most") add("active", 0.6);
-  const alcohol = one(a, "alcohol");
-  if (alcohol === "moderate") {
-    add("alcohol", 0.6);
-    add("liver", 0.5);
+  // ---- vegetables and fruit: a follow-up to digestion and weight, asked once, scored under
+  // whichever of the two was ranked higher.
+  const vegGoal = (["digestion", "weight"] as GoalId[]).filter((g) => goals.includes(g)).sort((x, y) => rank(x) - rank(y))[0];
+  if (vegGoal) {
+    const veg = one(a, "veg");
+    if (veg === "none") add("low_veg", 1, vegGoal);
+    if (veg === "few") add("low_veg", 0.6, vegGoal);
   }
-  if (alcohol === "heavy") {
-    add("alcohol", 0.9);
-    add("liver", 0.8);
-  }
-  const smokes = one(a, "smoke") === "yes";
-  if (smokes) add("smoker", 0.9);
-  const sleepHours = one(a, "sleep_hours");
-  if (sleepHours === "lt5") add("sleep_poor", 0.6);
-  if (sleepHours === "5to6") add("sleep_poor", 0.4);
 
   // ---- safety answers, merged with anything said earlier
   const conditions = list(a, "conditions").filter((x) => x !== "none");
@@ -230,16 +215,5 @@ export function deriveProfile(a: Answers): Profile {
     medications,
     restrictions,
     planSize: ((one(a, "plan_size") as PlanSize) ?? "focused") as PlanSize,
-    experience: (one(a, "experience") as Profile["experience"]) ?? null,
-    lifestyle: {
-      meals: one(a, "meals"),
-      veg,
-      sugaryDrinks: one(a, "sugary"),
-      water: one(a, "water"),
-      activeDays,
-      sleepHours,
-      alcohol,
-      smokes,
-    },
   };
 }

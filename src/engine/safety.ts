@@ -1,4 +1,4 @@
-import type { PlanStatus, Product, Profile } from "./types";
+import type { PlanStatus, PlanStop, Product, Profile } from "./types";
 
 /**
  * Safety rules.
@@ -69,8 +69,8 @@ export function checkProduct(product: Product, p: Profile): SafetyVerdict {
   if (t.immuneActive && hasCond(p, "cancer"))
     cautions.push("If you're having cancer treatment, your oncologist should approve this first.");
   if (t.caffeine && hasCond(p, "ulcers")) cautions.push("Drinks with caffeine can irritate stomach ulcers. Have it with food, or skip it.");
-  if (t.caffeine && (p.signals.sleep_poor ?? 0) >= 0.5)
-    cautions.push("It contains caffeine. Have it before midday so it doesn't get in the way of your sleep.");
+  // Every coffee, whatever the answers. Replaces a note that only showed with poor sleep.
+  if (product.format === "coffee") cautions.push(COFFEE_NOTE);
   const watchingSugar =
     hasCond(p, "diabetes") ||
     p.goals.includes("blood_sugar") ||
@@ -84,30 +84,64 @@ export function checkProduct(product: Product, p: Profile): SafetyVerdict {
   return { cautions };
 }
 
+/** Shown on every coffee in a plan. */
+export const COFFEE_NOTE = "It contains caffeine, so have it before midday.";
+
 export interface PlanSafety {
   status: PlanStatus;
+  /** Why no products are suggested, when status is clinic-first. */
+  stops: PlanStop[];
   notes: string[];
 }
 
+/**
+ * Safety stops: answers that mean no products and no add-ons at all, only a message to talk to a
+ * professional first. The rules and their wording live here and only here.
+ *
+ * TO BE REVIEWED BY A PHARMACIST before going live: which answers stop the plan, and the wording.
+ *
+ * Order matters: the first that applies is the reason given first. Pregnancy is unchanged from
+ * before; diabetes medicine counts whether it was said in the blood sugar follow-up or the
+ * medicines list (profile.ts merges the two).
+ */
+const DOCTOR_FIRST = "Please talk to your doctor or pharmacist before taking any supplement.";
+
+export const SAFETY_STOPS: { id: PlanStop; applies: (p: Profile) => boolean; message: (p: Profile) => string }[] = [
+  {
+    id: "pregnancy",
+    applies: (p) => p.pregnancy !== "none",
+    message: (p) => {
+      const what = p.pregnancy === "pregnant" ? "pregnant" : p.pregnancy === "breastfeeding" ? "breastfeeding" : "trying for a baby";
+      return `Because you're ${what}, we haven't put together a product plan. Most supplements haven't been tested in pregnancy, and what's right for you should be agreed with your clinic.`;
+    },
+  },
+  {
+    id: "cancer",
+    applies: (p) => hasCond(p, "cancer"),
+    message: () => "Please talk to your oncologist before taking any supplement.",
+  },
+  {
+    id: "diabetes_meds",
+    applies: (p) => hasMed(p, "diabetes_meds"),
+    message: () => DOCTOR_FIRST,
+  },
+  {
+    id: "kidney",
+    applies: (p) => hasCond(p, "kidney"),
+    message: () => DOCTOR_FIRST,
+  },
+];
+
 /** Plan-level checks: situations where the whole plan needs a professional's input. */
 export function checkPlan(p: Profile): PlanSafety {
-  if (p.pregnancy !== "none") {
-    const what =
-      p.pregnancy === "pregnant" ? "pregnant" : p.pregnancy === "breastfeeding" ? "breastfeeding" : "trying for a baby";
-    return {
-      status: "clinic-first",
-      notes: [
-        `Because you're ${what}, we haven't put together a product plan. Most supplements haven't been tested in pregnancy, and what's right for you should be agreed with your clinic.`,
-      ],
-    };
+  const stops = SAFETY_STOPS.filter((s) => s.applies(p));
+  if (stops.length > 0) {
+    const notes = [...new Set(stops.map((s) => s.message(p)))];
+    return { status: "clinic-first", stops: stops.map((s) => s.id), notes };
   }
 
   const notes: string[] = [];
-  if (hasCond(p, "kidney"))
-    notes.push("Because of your kidney condition, check every product with your doctor first. Some herbs are cleared by the kidneys.");
   if (hasCond(p, "liver")) notes.push("Because of your liver condition, check every product with your doctor first.");
-  if (hasCond(p, "cancer"))
-    notes.push("If you're having cancer treatment, please don't add anything without your oncologist's approval.");
   if (hasMed(p, "arvs"))
     notes.push("Some herbal products can change how ARVs work. Show this plan to your clinic before you start anything.");
 
@@ -115,5 +149,5 @@ export function checkPlan(p: Profile): PlanSafety {
   if (otherMeds.length > 0 && notes.length === 0)
     notes.push("You take regular medicine, so show this plan to your pharmacist or doctor before you start.");
 
-  return { status: notes.length > 0 ? "review" : "ready", notes };
+  return { status: notes.length > 0 ? "review" : "ready", stops: [], notes };
 }

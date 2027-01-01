@@ -1,5 +1,5 @@
 import { goalLabel } from "./goals";
-import type { Habit, Profile, SignalId } from "./types";
+import type { Profile, SignalId } from "./types";
 
 /** Fallback "because you said…" lines, used when a product has no specific reason. */
 export const SIGNAL_REASON: Record<SignalId, string> = {
@@ -67,80 +67,6 @@ export function redFlags(p: Profile, answers: { loose?: string | null; reflux?: 
   return out;
 }
 
-/** Practical, product-free habits. Picked by relevance, max four. */
-export function pickHabits(p: Profile): Habit[] {
-  const l = p.lifestyle;
-  const g = p.goals;
-  const candidates: (Habit & { weight: number })[] = [];
-  const push = (weight: number, h: Habit) => candidates.push({ ...h, weight });
-
-  if (l.sugaryDrinks === "daily")
-    push(g.includes("blood_sugar") || g.includes("weight") || g.includes("energy") ? 10 : 6, {
-      id: "sugar",
-      title: "Halve the sugar in your chai",
-      detail: "Cut it by half for two weeks. Most people stop noticing, and it's one of the easiest ways to steady your energy and blood sugar.",
-    });
-  if (l.veg === "none" || l.veg === "few")
-    push(g.includes("digestion") || g.includes("weight") ? 9 : 6, {
-      id: "veg",
-      title: "Add one more serving of greens",
-      detail: "Sukuma, managu, terere, cabbage: whatever is fresh at the kibanda. One extra handful a day helps digestion and fills gaps no supplement can.",
-    });
-  if (l.water === "low")
-    push(g.includes("energy") || g.includes("digestion") ? 8 : 5, {
-      id: "water",
-      title: "Drink more water before anything else",
-      detail: "Keep a one-litre bottle nearby and finish it twice a day. Mild dehydration feels a lot like tiredness.",
-    });
-  if (l.activeDays === "none" || l.activeDays === "few")
-    push(g.includes("blood_sugar") || g.includes("weight") || g.includes("heart") ? 9 : 5, {
-      id: "walk",
-      title: "Walk for 20 minutes after supper",
-      detail: "It helps digestion, blood sugar and sleep, and it's easier to keep up than a gym plan.",
-    });
-  if (l.sleepHours === "lt5" || l.sleepHours === "5to6" || (p.signals.sleep_poor ?? 0) >= 0.6)
-    push(g.includes("sleep_stress") || g.includes("energy") ? 9 : 5, {
-      id: "sleep",
-      title: "Protect your sleep",
-      detail: "Go to bed at the same time every night and put the phone away half an hour before. Everything else works better on a rested body.",
-    });
-  if (l.alcohol === "moderate" || l.alcohol === "heavy")
-    push(g.includes("liver") ? 10 : 7, {
-      id: "alcohol",
-      title: "Take two alcohol-free days a week",
-      detail: "Your liver and your sleep will both notice, usually within a couple of weeks.",
-    });
-  if (l.smokes)
-    push(6, {
-      id: "smoke",
-      title: "Think about cutting down",
-      detail: "Smoking works against almost every goal on this list. If you'd like to quit, your nearest health centre can help.",
-    });
-  if (l.meals === "irregular")
-    push(g.includes("energy") || g.includes("blood_sugar") ? 8 : 5, {
-      id: "breakfast",
-      title: "Don't skip breakfast",
-      detail: "Even something small, like eggs or a cup of uji, keeps your energy steadier through the morning.",
-    });
-  if (l.meals === "out")
-    push(4, {
-      id: "home",
-      title: "Make one meal a day at home",
-      detail: "You control the oil, salt and sugar, which matters more than any single product.",
-    });
-  if ((p.signals.stress ?? 0) >= 0.7)
-    push(g.includes("sleep_stress") ? 9 : 4, {
-      id: "quiet",
-      title: "Give yourself ten quiet minutes",
-      detail: "A short walk, prayer or slow breathing at the same time each day helps more than most people expect.",
-    });
-
-  return candidates
-    .sort((a, b) => b.weight - a.weight)
-    .slice(0, 4)
-    .map((h) => ({ id: h.id, title: h.title, detail: h.detail }));
-}
-
 /** Plain summary of what the person told us, for the top of their plan. */
 export function summarise(p: Profile): string[] {
   const out: string[] = [];
@@ -152,18 +78,5 @@ export function summarise(p: Profile): string[] {
         : `Your main goal is ${first.toLowerCase()}, followed by ${rest.map((r) => r.toLowerCase()).join(" and ")}.`,
     );
   }
-  const l = p.lifestyle;
-  const bits: string[] = [];
-  if (l.sleepHours === "lt5" || l.sleepHours === "5to6") bits.push("you're sleeping less than you need");
-  if (l.sugaryDrinks === "daily") bits.push("you have sugary drinks most days");
-  if (l.veg === "none") bits.push("vegetables are rare in your meals");
-  if (l.activeDays === "none") bits.push("you're not getting much movement");
-  if (l.water === "low") bits.push("you drink little water");
-  if (bits.length > 0) out.push(`You also told us ${joinList(bits.slice(0, 3))}.`);
   return out;
-}
-
-export function joinList(items: string[]) {
-  if (items.length <= 1) return items.join("");
-  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }

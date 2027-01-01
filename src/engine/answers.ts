@@ -1,3 +1,4 @@
+import { isQuizGoal } from "./goals";
 import type { Answers, GoalId } from "./types";
 
 /** Small helpers for reading answers without type noise. */
@@ -28,8 +29,9 @@ export function hasAny(a: Answers, id: string, values: string[]) {
   return values.some((v) => has(a, id, v));
 }
 
+/** A goal the person picked. A goal the assessment no longer offers never counts, even in old saved answers. */
 export function goalChosen(a: Answers, goal: GoalId) {
-  return list(a, "goals").includes(goal);
+  return isQuizGoal(goal) && list(a, "goals").includes(goal);
 }
 
 export function firstName(a: Answers) {

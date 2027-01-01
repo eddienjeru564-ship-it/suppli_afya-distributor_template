@@ -1,5 +1,15 @@
 import { QUESTIONS, QUESTIONS_BY_ID } from "./questions";
-import type { Answers, EngineContext, Question, QuestionOption } from "./types";
+import type { Answers, EngineContext, GoalId, Question, QuestionOption } from "./types";
+
+/**
+ * Where a follow-up sits among the ranked goals. A question shared by several goals (the vegetables
+ * question, for digestion and weight) takes the highest-ranked of the ones chosen.
+ */
+export function goalRank(goal: Question["goal"], ranked: readonly string[]): number {
+  const ids: GoalId[] = goal === undefined ? [] : Array.isArray(goal) ? goal : [goal];
+  const ranks = ids.map((g) => ranked.indexOf(g)).filter((r) => r >= 0);
+  return ranks.length ? Math.min(...ranks) : -1;
+}
 
 /**
  * Questions that apply given the answers so far, in display order.
@@ -12,7 +22,7 @@ export function visibleQuestions(answers: Answers): Question[] {
   if (slots.length < 2) return shown;
   const followUps = slots
     .map((i) => shown[i])
-    .map((q, order) => ({ q, order, rank: ranked.indexOf(q.goal!) }))
+    .map((q, order) => ({ q, order, rank: goalRank(q.goal, ranked) }))
     .sort((a, b) => a.rank - b.rank || a.order - b.order)
     .map((x) => x.q);
   const out = [...shown];
@@ -33,7 +43,10 @@ export function resolveText(
   return typeof value === "function" ? value(answers, ctx) : value;
 }
 
-/** Whether the current answer lets the person move on. */
+/**
+ * Whether the current answer lets the person move on with Continue. An optional question left
+ * empty isn't answered, but it can be skipped: see canLeave.
+ */
 export function isAnswered(q: Question, answers: Answers): boolean {
   const v = answers[q.id];
   switch (q.kind) {
@@ -55,6 +68,13 @@ export function isAnswered(q: Question, answers: Answers): boolean {
     case "ranked":
       return Array.isArray(v) && v.length >= (q.min ?? 1);
   }
+}
+
+/** Whether the person can move past this question: answered, or an optional one left empty. */
+export function canLeave(q: Question, answers: Answers): boolean {
+  if (isAnswered(q, answers)) return true;
+  const v = answers[q.id];
+  return Boolean(q.optional) && (v === undefined || (typeof v === "string" && v.trim() === ""));
 }
 
 /** Toggle an option in a multi/ranked answer, honouring exclusive options and max. */

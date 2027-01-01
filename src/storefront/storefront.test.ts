@@ -338,10 +338,10 @@ describe("delivery costs", () => {
 });
 
 describe("selector progress", () => {
-  const about: Answers = { first_name: "Wanjiru", sex: "female", age: 34, pregnancy: "none", experience: "never" };
+  const about: Answers = { first_name: "Wanjiru", sex: "female", age: 34, pregnancy: "none" };
 
   it("starts the goals part empty, even though it's a single question until goals are picked", () => {
-    expect(partProgress(about, "goals")).toEqual([1, 0, 0, 0]);
+    expect(partProgress(about, "goals")).toEqual([1, 0, 0]);
   });
 
   it("never goes backwards when picking goals adds their follow-ups", () => {
@@ -355,20 +355,20 @@ describe("selector progress", () => {
   });
 
   it("is full once the suggestions are showing", () => {
-    expect(partProgress(about, "goals", true)).toEqual([1, 1, 1, 1]);
+    expect(partProgress(about, "goals", true)).toEqual([1, 1, 1]);
   });
 });
 
 describe("interests picked on the page", () => {
-  const about: Answers = { first_name: "Wanjiru", sex: "female", age: 34, pregnancy: "none", experience: "never" };
+  const about: Answers = { first_name: "Wanjiru", sex: "female", age: 34, pregnancy: "none" };
   const picked: Answers = { ...about, goals: ["energy", "digestion"] };
   const preset = ["goals"];
 
   it("are never asked for again: the flow steps from the basics straight to their follow-ups", () => {
-    const first = nextShown("experience", picked, preset)!;
+    const first = nextShown("pregnancy", picked, preset)!;
     expect(first).not.toBe("goals");
     expect(QUESTIONS_BY_ID[first].goal).toBe("energy");
-    expect(previousShown(first, picked, preset)).toBe("experience");
+    expect(previousShown(first, picked, preset)).toBe("pregnancy");
     // The goals part still opens with its header, now on the first follow-up.
     expect(sectionLead(first, picked, preset)?.id).toBe("goals_intro");
     // And the bar counts only what's actually asked.
@@ -376,15 +376,17 @@ describe("interests picked on the page", () => {
   });
 
   it("are asked about as usual when the answer no longer stands, or nothing was picked", () => {
-    expect(nextShown("experience", { ...about, goals: [] }, preset)).toBe("goals");
-    expect(nextShown("experience", picked)).toBe("goals");
+    expect(nextShown("pregnancy", { ...about, goals: [] }, preset)).toBe("goals");
+    expect(nextShown("pregnancy", picked)).toBe("goals");
   });
 
   it("send someone part-way through to the first question their new interests add", () => {
-    const answered: Answers = { ...picked, energy_level: 2, energy_dips: ["afternoon"], gut_issues: ["bloating"], meals: "home" };
+    const answered: Answers = { ...picked, energy_level: 2, energy_dips: ["afternoon"], gut_issues: ["bloating"], veg: "few" };
     const withJoints: Answers = { ...answered, goals: ["energy", "digestion", "joints"] };
-    expect(QUESTIONS_BY_ID[resumeAt(withJoints, "veg", preset)].goal).toBe("joints");
-    expect(resumeAt(answered, "veg", preset)).toBe("veg");
+    expect(QUESTIONS_BY_ID[resumeAt(withJoints, "conditions", preset)].goal).toBe("joints");
+    expect(resumeAt(answered, "conditions", preset)).toBe("conditions");
+    // A skipped name doesn't count as a question left to answer.
+    expect(resumeAt({ ...answered, first_name: undefined }, "conditions", preset)).toBe("conditions");
     expect(resumeAt(withJoints, "disclaimer", preset)).toBe("disclaimer");
   });
 });
@@ -403,20 +405,12 @@ describe("priced suggestions", () => {
     sex: "female",
     age: 34,
     pregnancy: "none",
-    experience: "never",
     goals: ["digestion", "energy"],
     gut_issues: ["constipation", "bloating"],
     constipation_freq: "weekly",
     energy_level: 2,
     energy_dips: ["afternoon"],
-    meals: "home",
     veg: "few",
-    sugary: "rarely",
-    water: "low",
-    active: "few",
-    sleep_hours: "7to8",
-    alcohol: "none",
-    smoke: "no",
     conditions: ["none"],
     medications: ["none"],
     restrictions: ["none"],
@@ -444,20 +438,12 @@ describe("results, goal by goal", () => {
     sex: "female",
     age: 34,
     pregnancy: "none",
-    experience: "never",
     goals: ["energy", "digestion"],
     energy_level: 2,
     energy_dips: ["afternoon"],
     gut_issues: ["constipation", "bloating"],
     constipation_freq: "weekly",
-    meals: "home",
     veg: "none",
-    sugary: "daily",
-    water: "low",
-    active: "none",
-    sleep_hours: "lt5",
-    alcohol: "none",
-    smoke: "yes",
     conditions: ["none"],
     medications: ["none"],
     restrictions: ["none"],
@@ -510,7 +496,11 @@ describe("results, goal by goal", () => {
 
   it("shows each goal in the customer's own words, and never a bare yes or no", () => {
     expect(youSaid("energy", base)).toEqual(["Energy 2 of 5", "Mid-afternoon"]);
-    expect(youSaid("digestion", base)).toEqual(["Constipation", "Bloating or gas", "Most weeks"]);
+    expect(youSaid("digestion", base)).toEqual(["Constipation", "Bloating or gas", "Most weeks", "Almost none"]);
+    // Vegetables belong to whichever of digestion and weight was ranked higher.
+    const both: Answers = { ...base, goals: ["weight", "digestion"], weight_goal: "some", weight_struggles: ["portions"] };
+    expect(youSaid("weight", both)).toContain("Almost none");
+    expect(youSaid("digestion", both)).not.toContain("Almost none");
     const joints: Answers = { ...base, goals: ["joints"], joint_issues: ["pain"], joint_duration: "years", bone_risk: "no" };
     expect(youSaid("joints", joints)).toEqual(["Pain when I walk, climb stairs or kneel", "More than a year"]);
     // Only questions that belong to that goal.
@@ -520,6 +510,7 @@ describe("results, goal by goal", () => {
   it("counts only the answers that still apply, and prices a pack by the day", () => {
     expect(answeredCount(base)).toBe(Object.keys(base).length);
     expect(answeredCount({ ...base, loose_freq: "weekly" })).toBe(Object.keys(base).length);
+    expect(answeredCount({ ...base, first_name: "" })).toBe(Object.keys(base).length - 1);
     expect(perDay(3200, 21)).toBe(150);
     expect(perDay(4100, 14)).toBe(290);
     expect(perDay(5000, 0)).toBeNull();

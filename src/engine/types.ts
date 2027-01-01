@@ -11,7 +11,7 @@ export type Sex = "female" | "male" | "undisclosed";
 export type AnswerValue = string | string[] | number;
 export type Answers = Record<string, AnswerValue | undefined>;
 
-export type SectionId = "intro" | "about" | "goals" | "life" | "safety";
+export type SectionId = "intro" | "about" | "goals" | "safety";
 
 export type QuestionKind =
   | "section" // interstitial screen, no answer
@@ -53,11 +53,16 @@ export interface Question {
   /** Bounds for number inputs. */
   range?: { min: number; max: number };
   placeholder?: string;
+  /** A text question that can be skipped: it shows a small "Skip" link under Continue. */
+  optional?: boolean;
   cta?: string;
   badge?: string;
   showIf?: (answers: Answers) => boolean;
-  /** Follow-up questions belong to a goal and are asked in the order the person ranked their goals. */
-  goal?: GoalId;
+  /**
+   * Follow-up questions belong to a goal and are asked in the order the person ranked their goals.
+   * A question shared by several goals is asked once, with the highest-ranked of them.
+   */
+  goal?: GoalId | GoalId[];
   /** Scale labels for 1..5 questions (low end, high end). */
   scaleLabels?: [string, string];
 }
@@ -135,17 +140,6 @@ export interface Profile {
   medications: string[];
   restrictions: string[];
   planSize: PlanSize;
-  experience: "current_bf" | "current_other" | "past" | "never" | null;
-  lifestyle: {
-    meals: string | null;
-    veg: string | null;
-    sugaryDrinks: string | null;
-    water: string | null;
-    activeDays: string | null;
-    sleepHours: string | null;
-    alcohol: string | null;
-    smokes: boolean;
-  };
 }
 
 export type ProductLine =
@@ -238,21 +232,19 @@ export interface Exclusion {
   reason: string;
 }
 
-export interface Habit {
-  id: string;
-  title: string;
-  detail: string;
-}
-
 export type PlanStatus = "ready" | "review" | "clinic-first";
+
+/** Why a plan is clinic-first: no products are suggested (see safety.ts, SAFETY_STOPS). */
+export type PlanStop = "pregnancy" | "diabetes_meds" | "kidney" | "cancer";
 
 export interface EngineResult {
   profile: Profile;
   status: PlanStatus;
+  /** Set when status is clinic-first: every reason no products were suggested, most important first. */
+  stops: PlanStop[];
   core: Recommendation[];
   addons: Recommendation[];
   excluded: Exclusion[];
-  habits: Habit[];
   seeDoctor: string[];
   planNotes: string[];
   /** Plain-language summary of what we heard. */

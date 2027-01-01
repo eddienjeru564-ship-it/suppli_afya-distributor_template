@@ -1,4 +1,4 @@
-import { GOALS, type GoalId } from "@/engine";
+import { QUIZ_GOALS, type GoalId } from "@/engine";
 import type { GoalMeta } from "@/engine/goals";
 
 /**
@@ -14,8 +14,8 @@ export const MAX_INTERESTS = 3;
 
 export function interestGroups(): { first: GoalMeta[]; more: GoalMeta[] } {
   return {
-    first: FIRST_INTERESTS.map((id) => GOALS.find((g) => g.id === id)!).filter(Boolean),
-    more: GOALS.filter((g) => !FIRST_INTERESTS.includes(g.id)),
+    first: FIRST_INTERESTS.map((id) => QUIZ_GOALS.find((g) => g.id === id)!).filter(Boolean),
+    more: QUIZ_GOALS.filter((g) => !FIRST_INTERESTS.includes(g.id)),
   };
 }
 

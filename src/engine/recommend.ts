@@ -1,5 +1,5 @@
 import { one, num, has } from "./answers";
-import { pickHabits, redFlags, SIGNAL_REASON, summarise } from "./advice";
+import { redFlags, SIGNAL_REASON, summarise } from "./advice";
 import { CATALOGUE } from "./catalogue";
 import { pruneAnswers } from "./flow";
 import { goalLabel } from "./goals";
@@ -18,7 +18,7 @@ import type {
 
 /** How much a goal's signals count, by the rank the person gave that goal. */
 const RANK_WEIGHT = [1, 0.82, 0.68];
-/** Signals that only come from lifestyle answers count for less. */
+/** A signal with no goal behind it counts for less. (Every question is now a goal follow-up, so none do today.) */
 const LIFESTYLE_WEIGHT = 0.4;
 /** Minimum match before a product can be the pick for a goal. */
 const GOAL_THRESHOLD = 0.15;
@@ -91,11 +91,10 @@ function reasonsFor(s: Scored): string[] {
  * (docs/DECISIONS.md, #3), so it says so plainly; other goals usually miss because a safety rule
  * left the only suitable product out, which the "left out" list explains.
  */
-export function unmetNote(goal: GoalId, hasHabits: boolean): string {
-  const next = hasHabits ? "Start with the small changes below, and your distributor can talk you through anything else." : "Your distributor can talk you through other options.";
+export function unmetNote(goal: GoalId): string {
   if (goal === "sleep_stress")
-    return `For sleep and stress, we'd start with daily habits rather than a product. ${hasHabits ? "The small changes below are the usual first step, and your distributor can talk it through with you." : "Your distributor can talk it through with you."}`;
-  return `We haven't suggested a ${goalLabel(goal).toLowerCase()} product, because none suits your answers well enough. ${next}`;
+    return "For sleep and stress, we don't suggest a product to start with. Your distributor can talk it through with you.";
+  return `We haven't suggested a ${goalLabel(goal).toLowerCase()} product, because none suits your answers well enough. Your distributor can talk you through other options.`;
 }
 
 /** People working on sugar, weight or post-meal crashes. */
@@ -211,9 +210,8 @@ export function recommend(rawAnswers: Answers, opts: { salt?: string } = {}): En
       if (r.product.group) usedGroups.delete(r.product.group);
     }
 
-    // Add-ons: good matches that didn't make the core plan, including ones
-    // driven by lifestyle (e.g. low vegetables, alcohol).
-    const addonLimit = profile.planSize === "complete" ? 3 : 2;
+    // Add-ons: good matches that didn't make the core plan. "One product" means one in total.
+    const addonLimit = { one: 0, focused: 2, complete: 3 }[profile.planSize];
     const addonPool = [
       ...trimmed.map((r) => scored.find((s) => s.product.id === r.product.id)!).filter(Boolean),
       ...scored,
@@ -231,9 +229,8 @@ export function recommend(rawAnswers: Answers, opts: { salt?: string } = {}): En
     }
 
     // A goal with no suitable product still gets a clear next step, never a dead end.
-    const habits = pickHabits(profile);
-    for (const goal of unmet) planNotes.push(unmetNote(goal, habits.length > 0));
-  } else if (profile.sex !== "male") {
+    for (const goal of unmet) planNotes.push(unmetNote(goal));
+  } else if (plan.stops.includes("pregnancy") && plan.stops.length === 1 && profile.sex !== "male") {
     planNotes.push(
       "If your clinic agrees, FemiCalcium D3 is BF Suma's calcium and vitamin D product for pregnancy and breastfeeding. It's worth asking about at your next visit.",
     );
@@ -258,10 +255,10 @@ export function recommend(rawAnswers: Answers, opts: { salt?: string } = {}): En
   return {
     profile,
     status: plan.status,
+    stops: plan.stops,
     core,
     addons,
     excluded,
-    habits: pickHabits(profile),
     seeDoctor,
     planNotes,
     heard: summarise(profile),
